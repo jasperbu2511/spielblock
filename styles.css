@@ -274,3 +274,32 @@ textarea.text-in { resize: vertical; font-family: inherit; line-height: 1.4; }
 .pm.phase.on { background: var(--good); color: #0b2415; }
 .banner-actions { display: flex; gap: 8px; margin-top: 10px; }
 .banner-actions .btn { flex: 1; }
+
+/* ---------- Tennis / Padel ---------- */
+.tn-board { background: var(--surface); border-radius: 18px; padding: 12px 14px; margin: 12px 0 14px; border: 1px solid var(--line); }
+.tn-head { display: flex; align-items: center; gap: 8px; font-size: .75rem; color: var(--muted); padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.tn-head > span:first-child { flex: 1; color: var(--accent); font-weight: 600; font-size: .85rem; }
+.tn-sets-h, .tn-sets { display: flex; gap: 4px; }
+.tn-sets-h i, .tn-sets span { width: 30px; text-align: center; font-style: normal; }
+.tn-pts-h { width: 72px; text-align: center; }
+.tn-row { display: flex; align-items: center; gap: 8px; padding: 12px 0; }
+.tn-row + .tn-row { border-top: 1px solid var(--line); }
+.tn-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 1.05rem; }
+.tn-name > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.serve { width: 10px; height: 10px; border-radius: 50%; flex: none; background: transparent; }
+.serve.on { background: #d7f34a; box-shadow: 0 0 8px #d7f34a; }
+.tn-sets span { font-size: 1.25rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tn-sets span.win { color: var(--text); }
+.tn-sets span.cur { color: var(--accent); font-weight: 800; }
+.tn-sets sup { font-size: .6rem; margin-left: 1px; }
+.tn-pts { width: 72px; height: 54px; border-radius: 12px; background: var(--bg); display: grid; place-items: center; font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tn-row.won .tn-name { color: var(--accent); }
+.tn-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tn-btn {
+  min-height: 150px; border-radius: 20px; background: var(--surface-2); border-top: 6px solid var(--c);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; text-align: center;
+}
+.tn-btn small { color: var(--muted); font-size: .8rem; }
+.tn-btn b { font-size: 1.15rem; overflow-wrap: anywhere; }
+.tn-btn:active { background: var(--c); color: #111; }
+.tn-btn:active small { color: #111; }

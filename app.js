@@ -37,7 +37,7 @@ function load() {
     if (g.tpl === 'dice') g.tpl = 'kniffel';
     if (g.kind === 'free') g.kind = 'rounds';
     g.opts = g.opts || { lowWins: !!g.lowWins, target: g.target || null };
-    for (const k of ['rounds', 'phases', 'turns', 'wiz', 'items', 'counts']) g[k] = g[k] || [];
+    for (const k of ['rounds', 'phases', 'turns', 'wiz', 'items', 'counts', 'pts']) g[k] = g[k] || [];
     g.dice = g.dice || {};
     for (const p of g.players) if (!p.pid) {
       let r = d.players.find(x => x.name === p.name);
@@ -104,12 +104,57 @@ function wizardScore(bid, tricks) { return bid === tricks ? 20 + 10 * tricks : -
 function wizardMax(g) { return Math.floor(60 / g.players.length); }
 function phaseOf(g, p) { return 1 + g.phases.filter(r => r && r[p]).length; }
 
+/* Tennis/Padel: Zustand aus der Liste gewonnener Punkte nachrechnen */
+function sideOf(g, i) { return g.players.length === 4 ? (i < 2 ? 0 : 1) : i; }
+function sideNames(g) {
+  const n = g.players.length;
+  return [0, 1].map(s => g.players.map((_, i) => i).filter(i => sideOf(g, i) === s).map(i => pl(g, i).name).join(' / '));
+}
+function tennisState(g) {
+  const o = g.opts, need = Math.ceil((o.bestOf || 3) / 2);
+  const st = { sets: [], setsWon: [0, 0], games: [0, 0], pts: [0, 0], tb: false, tbTarget: 7, server: g.firstServer || 0, tbStart: 0, winner: null };
+  const startSet = () => {
+    if (o.matchTb && need > 1 && st.setsWon[0] === need - 1 && st.setsWon[1] === need - 1) { st.tb = true; st.tbTarget = 10; st.tbStart = st.server; }
+  };
+  const winSet = s => {
+    st.sets.push({ g: [...st.games], tb: st.tb ? [...st.pts] : null });
+    st.setsWon[s]++; st.games = [0, 0]; st.pts = [0, 0]; st.tb = false; st.tbTarget = 7;
+    if (st.setsWon[s] >= need) st.winner = s; else startSet();
+  };
+  for (const s of g.pts) {
+    if (st.winner != null) break;
+    const x = 1 - s;
+    st.pts[s]++;
+    if (st.tb) {
+      const n = st.pts[0] + st.pts[1];
+      if (st.pts[s] >= st.tbTarget && st.pts[s] - st.pts[x] >= 2) {
+        if (st.tbTarget === 7) st.games[s]++;
+        st.server = 1 - st.tbStart; winSet(s);
+      } else st.server = Math.floor((n + 1) / 2) % 2 ? 1 - st.tbStart : st.tbStart;
+      continue;
+    }
+    if (st.pts[s] >= 4 && (st.pts[s] - st.pts[x] >= 2 || (o.golden && st.pts[x] >= 3))) {
+      st.games[s]++; st.pts = [0, 0]; st.server = 1 - st.server;
+      if (st.games[s] >= 6 && st.games[s] - st.games[x] >= 2) winSet(s);
+      else if (o.tiebreak && st.games[0] === 6 && st.games[1] === 6) { st.tb = true; st.tbTarget = 7; st.tbStart = st.server; }
+    }
+  }
+  return st;
+}
+function pointLabel(st, s) {
+  if (st.tb) return String(st.pts[s]);
+  const [a, b] = [st.pts[s], st.pts[1 - s]];
+  if (a >= 3 && b >= 3) return a === b ? '40' : a > b ? 'AD' : '40';
+  return ['0', '15', '30', '40'][Math.min(a, 3)];
+}
+
 function totals(g) {
   return g.players.map((_, p) => {
     switch (g.kind) {
       case 'dice': return diceSums(g, p).total;
       case 'counter': return g.counts[p];
       case 'darts': return dartsLeft(g, p);
+      case 'tennis': return tennisState(g).setsWon[sideOf(g, p)];
       case 'wizard': return g.wiz.reduce((s, r) => s + (r.tricks ? wizardScore(r.bids[p], r.tricks[p]) : 0), 0);
       default: return roundsTotal(g, p);
     }
@@ -137,6 +182,7 @@ function isComplete(g) {
   switch (g.kind) {
     case 'dice': return g.players.every((_, p) => diceSums(g, p).filled === DICE_CATS.length);
     case 'darts': return t.some(v => v === 0);
+    case 'tennis': return tennisState(g).winner != null;
     case 'phase10': return g.players.some((_, p) => phaseOf(g, p) > 10);
     case 'wizard': return g.wiz.filter(r => r.tricks).length >= wizardMax(g);
     case 'list': return false;
@@ -497,6 +543,12 @@ function renderNew() {
     ${t.kind === 'darts' ? `
     <div class="field"><label>Startpunktzahl</label><div class="seg">${[301, 501, 701].map(v => `<button class="${+o.start === v ? 'on' : ''}" data-act="dstart" data-v="${v}">${v}</button>`).join('')}</div></div>
     <div class="field toggle-line"><label for="g-dout">Double Out</label><input type="checkbox" id="g-dout" ${o.doubleOut ? 'checked' : ''}></div>` : ''}
+    ${t.kind === 'tennis' ? `
+    <p class="footnote">2 Personen = Einzel, 4 Personen = Doppel (die ersten zwei bilden Team A).</p>
+    <div class="field"><label>Gewinnsätze</label><div class="seg">${[[1, '1 Satz'], [3, 'Best of 3'], [5, 'Best of 5']].map(([v, l]) => `<button class="${+o.bestOf === v ? 'on' : ''}" data-act="bestof" data-v="${v}">${l}</button>`).join('')}</div></div>
+    <div class="field toggle-line"><label for="g-golden">Golden Point bei 40:40</label><input type="checkbox" id="g-golden" ${o.golden ? 'checked' : ''}></div>
+    <div class="field toggle-line"><label for="g-tb">Tiebreak bei 6:6</label><input type="checkbox" id="g-tb" ${o.tiebreak ? 'checked' : ''}></div>
+    ${+o.bestOf > 1 ? `<div class="field toggle-line"><label for="g-mtb">Match-Tiebreak bis 10 statt Entscheidungssatz</label><input type="checkbox" id="g-mtb" ${o.matchTb ? 'checked' : ''}></div>` : ''}` : ''}
   </main>
   <div class="fab-bar"><button class="btn primary" data-act="start">Spiel starten</button></div>`;
   const np = document.getElementById('new-player');
@@ -508,6 +560,9 @@ function syncDraft() {
   if (v('g-target')) draft.opts.target = v('g-target').value;
   if (v('g-start')) draft.opts.start = v('g-start').value;
   if (v('g-dout')) draft.opts.doubleOut = v('g-dout').checked;
+  if (v('g-golden')) draft.opts.golden = v('g-golden').checked;
+  if (v('g-tb')) draft.opts.tiebreak = v('g-tb').checked;
+  if (v('g-mtb')) draft.opts.matchTb = v('g-mtb').checked;
 }
 function addNewPlayer(name) {
   syncDraft();
@@ -527,7 +582,7 @@ function createGame(tplId, name, opts, pids) {
   const g = {
     id: uid(), tpl: t.id, kind: t.kind, emoji: t.emoji, name: name || t.name, players,
     opts: { ...opts, target: parseInt(opts.target, 10) || null, start: parseInt(opts.start, 10) || (t.kind === 'darts' ? 501 : 0) },
-    rounds: [], phases: [], dice: {}, counts: [], turns: [], wiz: [], items: [],
+    rounds: [], phases: [], dice: {}, counts: [], turns: [], wiz: [], items: [], pts: [], firstServer: 0,
     created: Date.now(), updated: Date.now(), finished: false,
   };
   g.counts = players.map(() => g.opts.start);
@@ -541,6 +596,7 @@ function startGame() {
   if (!t.noPlayers && !n) return toast('Füge mindestens eine Person hinzu');
   if (t.minPlayers && n < t.minPlayers) return toast(`${t.name} braucht mindestens ${t.minPlayers} Personen`);
   if (t.maxPlayers && n > t.maxPlayers) return toast(`${t.name} geht mit höchstens ${t.maxPlayers} Personen`);
+  if (t.kind === 'tennis' && n !== 2 && n !== 4) return toast('Bitte 2 (Einzel) oder 4 Personen (Doppel) auswählen');
   const g = createGame(t.id, draft.name.trim(), draft.opts, t.noPlayers ? [] : draft.pids);
   draft = null;
   history.replaceState(null, '', '#/spiel/' + g.id); route();
@@ -566,6 +622,7 @@ function renderGame(g) {
     </header>`;
   let content = '', fab = '';
   if (g.kind === 'list') content = listView(g);
+  else if (g.kind === 'tennis') content = tennisView(g, done);
   else {
     const { t: tot, rank } = ranking(g);
     const started = done || tot.some(v => v !== tot[0]);
@@ -732,6 +789,28 @@ function wizardSheet(g, ri, phase) {
     }
   };
 }
+/* Tennis / Padel */
+function tennisView(g, done) {
+  const st = tennisState(g), names = sideNames(g);
+  const w = st.winner;
+  const cols = Math.max(st.sets.length + (w == null ? 1 : 0), 1);
+  const row = s => `<div class="tn-row ${w === s ? 'won' : ''}">
+      <div class="tn-name">${w == null && !done ? `<span class="serve ${st.server === s ? 'on' : ''}" title="Aufschlag"></span>` : ''}${g.players.map((_, i) => i).filter(i => sideOf(g, i) === s).map(i => avatar(pl(g, i), 'xs')).join('')}<span>${esc(names[s])}</span></div>
+      <div class="tn-sets">${st.sets.map(x => `<span class="${x.g[s] > x.g[1 - s] || (x.tb && x.tb[s] > x.tb[1 - s]) ? 'win' : ''}">${x.g[0] + x.g[1] === 0 && x.tb ? x.tb[s] : x.g[s]}${x.tb && x.g[0] + x.g[1] ? `<sup>${x.tb[s]}</sup>` : ''}</span>`).join('')}${w == null ? `<span class="cur">${st.tb && st.tbTarget === 10 ? '–' : st.games[s]}</span>` : ''}</div>
+      <div class="tn-pts">${w == null ? pointLabel(st, s) : (w === s ? '🏆' : '')}</div>
+    </div>`;
+  const banner = w != null ? `<div class="winner-banner">
+      <div>🏆 Match gewonnen: <b>${esc(names[w])}</b></div>
+      <div class="banner-actions"><button class="btn primary" data-act="rematch">🔁 Revanche</button><button class="btn" data-act="share">📤 Teilen</button></div></div>` : '';
+  const label = w != null ? 'Match beendet' : st.tb ? (st.tbTarget === 10 ? 'Match-Tiebreak bis 10' : 'Tiebreak bis 7') : (st.pts[0] >= 3 && st.pts[1] >= 3 ? (st.pts[0] === st.pts[1] ? (g.opts.golden ? 'Golden Point!' : 'Einstand') : 'Vorteil') : `Satz ${st.sets.length + 1}`);
+  return `${banner}<div class="tn-board">
+      <div class="tn-head"><span>${esc(label)}</span><span class="tn-sets-h">${Array.from({ length: cols }, (_, k) => `<i>S${k + 1}</i>`).join('')}</span><span class="tn-pts-h">Punkte</span></div>
+      ${row(0)}${row(1)}
+    </div>
+    ${w == null && !done ? `<div class="tn-buttons">${[0, 1].map(s => `<button class="tn-btn" data-act="tpoint" data-s="${s}" style="--c:${pl(g, g.players.findIndex((_, i) => sideOf(g, i) === s)).color}"><small>Punkt für</small><b>${esc(names[s])}</b></button>`).join('')}</div>
+    ${!g.pts.length ? '<button class="btn block ghost" data-act="tserve" style="margin-top:12px">🎾 Aufschlag wechseln</button>' : '<p class="footnote" style="text-align:center">Falsch getippt? Mit ↶ oben den letzten Punkt zurücknehmen.</p>'}` : ''}`;
+}
+
 /* Liste */
 function listView(g) {
   return `<div class="player-row"><input class="text-in" id="list-in" placeholder="Neuer Eintrag…" maxlength="120" enterkeyhint="done"><button class="btn" data-act="item-add">＋</button></div>
@@ -832,6 +911,12 @@ function counterSet(g, p) {
   };
 }
 function resultText(g) {
+  if (g.kind === 'tennis') {
+    const st = tennisState(g), nm = sideNames(g);
+    return `${getTpl(g.tpl).emoji} ${g.name} · ${fmtDate(g.updated)}\n${nm[0]} vs. ${nm[1]}\n` +
+      st.sets.map(x => x.g[0] + x.g[1] ? `${x.g[0]}:${x.g[1]}${x.tb ? ` (${Math.min(...x.tb)})` : ''}` : `${x.tb[0]}:${x.tb[1]} (MTB)`).join(', ') +
+      (st.winner != null ? `\n🏆 ${nm[st.winner]}` : '');
+  }
   const { t, rank } = ranking(g);
   const tp = getTpl(g.tpl);
   const lines = g.players.map((_, i) => i).sort((a, b) => rank[a] - rank[b])
@@ -906,6 +991,9 @@ $app.addEventListener('click', e => {
     case 'up': syncDraft(); if (+d.i > 0) { const [p] = draft.pids.splice(+d.i, 1); draft.pids.splice(+d.i - 1, 0, p); } renderNew(); break;
     case 'low': syncDraft(); draft.opts.lowWins = d.v === '1'; renderNew(); break;
     case 'dstart': syncDraft(); draft.opts.start = +d.v; renderNew(); break;
+    case 'bestof': syncDraft(); draft.opts.bestOf = +d.v; renderNew(); break;
+    case 'tpoint': if (isComplete(g)) break; snapshot(); g.pts.push(+d.s); touch(g); vibrate(); renderGame(g); { const st = tennisState(g); if (st.winner != null) toast('🏆 Match gewonnen!'); else if (!st.games[0] && !st.games[1] && !st.pts[0] && !st.pts[1] && st.sets.length) toast('Satz!'); } break;
+    case 'tserve': if (g.pts.length) break; g.firstServer = 1 - (g.firstServer || 0); touch(g); renderGame(g); break;
     case 'start': startGame(); break;
     // Eigenes Spiel
     case 'c-emoji': syncCustom(); cdraft.emoji = d.e; renderCustomEditor(cdraft.id); break;

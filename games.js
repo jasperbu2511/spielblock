@@ -8,12 +8,12 @@
    darts   – Countdown von 301/501
    phase10 – Punkte + geschaffte Phase pro Runde
    wizard  – Ansagen & Stiche pro Runde
-   list    – Notizliste zum Abhaken */
+   tennis  – Punkte, Spiele und Sätze (Tennis/Padel)
+   list    – (alt) Notizliste, nur noch für bestehende Spiele */
 
 const KINDS = {
   rounds: 'Runden & Punkte',
   counter: 'Zähler (+/−)',
-  list: 'Liste / Notizen',
 };
 
 const BUILTIN_GAMES = [
@@ -30,12 +30,6 @@ const BUILTIN_GAMES = [
     rules: ['Jede Person hat einen großen Zähler.', 'Mit − und + zählen, die Schrittweite (1, 5, 10) ist umschaltbar.', 'Zahl antippen, um einen Wert direkt einzugeben.', 'Startwert z. B. 20 für Lebenspunkte bei Sammelkartenspielen.'],
   },
   {
-    id: 'liste', emoji: '📋', name: 'Liste', kind: 'list', cat: 'Allgemein', noPlayers: true,
-    desc: 'Notizzettel zum Abhaken, z. B. Einkaufsliste für den Spieleabend oder Begriffe.',
-    opts: {},
-    rules: ['Einträge hinzufügen, antippen zum Abhaken.', 'Mit ✕ löschen. Funktioniert auch ganz ohne Spieler.'],
-  },
-  {
     id: 'kniffel', emoji: '🎲', name: 'Kniffel', kind: 'dice', cat: 'Würfelspiele',
     desc: 'Würfelblock mit oberem Bonus, Straßen, Full House und Fünf Gleichen.',
     opts: {},
@@ -46,6 +40,18 @@ const BUILTIN_GAMES = [
     desc: '301 / 501 runterspielen, mit Überworfen-Regel und Double Out.',
     opts: { start: 501, doubleOut: true },
     rules: ['Jede Person startet mit 501 (oder 301) Punkten und wirft pro Aufnahme 3 Darts.', 'Die geworfene Punktzahl (max. 180) wird abgezogen.', 'Überworfen: Fällt der Rest unter 0 (bzw. auf 1 bei Double Out), zählt die Aufnahme nicht.', 'Double Out: Der letzte Dart muss ein Doppelfeld treffen, um genau auf 0 zu kommen.', 'Wer zuerst genau 0 erreicht, gewinnt.'],
+  },
+  {
+    id: 'tennis', emoji: '🎾', name: 'Tennis', kind: 'tennis', cat: 'Sport & Geschick', minPlayers: 2, maxPlayers: 4, sides: true,
+    desc: 'Punkte, Spiele und Sätze per Fingertipp, mit Tiebreak und Aufschlaganzeige.',
+    opts: { bestOf: 3, golden: false, tiebreak: true, matchTb: false },
+    rules: ['Gespielt wird Einzel (2 Personen) oder Doppel (4 Personen, die ersten zwei bilden Team A).', 'Punkte in einem Spiel: 15, 30, 40, Spiel. Bei 40:40 (Einstand) braucht es zwei Punkte Vorsprung (Vorteil).', 'Ein Satz geht an, wer zuerst 6 Spiele mit zwei Vorsprung hat. Bei 6:6 entscheidet der Tiebreak bis 7 (zwei Vorsprung).', 'Im Tiebreak schlägt zuerst eine Seite einmal auf, danach wechselt der Aufschlag alle zwei Punkte.', 'Optional: Match-Tiebreak bis 10 statt eines dritten Satzes.'],
+  },
+  {
+    id: 'padel', emoji: '🥎', name: 'Padel', kind: 'tennis', cat: 'Sport & Geschick', minPlayers: 2, maxPlayers: 4, sides: true,
+    desc: 'Padel-Zähler mit Golden Point, Tiebreak und Satzübersicht.',
+    opts: { bestOf: 3, golden: true, tiebreak: true, matchTb: false },
+    rules: ['Padel wird meist im Doppel gespielt (4 Personen, die ersten zwei bilden Team A).', 'Die Zählweise ist wie beim Tennis: 15, 30, 40, Spiel; Sätze bis 6 Spiele, bei 6:6 Tiebreak bis 7.', 'Golden Point: Bei 40:40 entscheidet ein einziger Punkt das Spiel (abschaltbar, dann mit Vorteil).', 'Aufschlag von unten, der Ball muss zuerst im Feld aufkommen. Wände dürfen nach dem Aufprall mitgespielt werden.'],
   },
   {
     id: 'phase10', emoji: '🔟', name: 'Phase 10', kind: 'phase10', cat: 'Kartenspiele',
