@@ -107,4 +107,16 @@ const BUILTIN_GAMES = [
     opts: { lowWins: false, target: 50, molkky: true },
     rules: ['Fällt genau ein Kegel, zählt seine Nummer. Fallen mehrere, zählt die Anzahl der Kegel.', 'Wer über 50 kommt, fällt auf 25 Punkte zurück (rechnet die App automatisch).', 'Wer genau 50 erreicht, gewinnt.'],
   },
+  {
+    id: 'slf-online', emoji: '📱', name: 'Stadt Land Fluss online', kind: 'online-slf', cat: 'Mit mehreren Handys', online: true,
+    desc: 'Alle schreiben auf dem eigenen Handy. Host zeigt QR-Code, Auswertung automatisch.',
+    opts: {},
+    rules: ['Eine Person hostet und zeigt den QR-Code, die anderen scannen ihn mit der Kamera (oder geben den Code unter „Beitreten“ ein).', 'Der Host startet die Runde: Alle bekommen denselben Buchstaben und schreiben auf ihrem Handy.', 'Wer fertig ist, drückt „Stopp!“, oder die Zeit läuft ab. Dann ist die Runde für alle vorbei.', 'Punkte: 20, wenn nur du in der Kategorie eine gültige Antwort hast, 10 für eine eigene Antwort, 5, wenn jemand dasselbe hat.', 'Der Host kann Antworten antippen, um sie als richtig oder falsch zu werten.', 'Alle Geräte brauchen dafür Internet.'],
+  },
+  {
+    id: 'schiffe', emoji: '🚢', name: 'Schiffe versenken', kind: 'online-bs', cat: 'Mit mehreren Handys', online: true,
+    desc: 'Zu zweit auf zwei Handys. Flotte verteilen und abwechselnd schießen.',
+    opts: {},
+    rules: ['Zwei Personen, jede auf ihrem Handy. Eine hostet und zeigt den QR-Code, die andere scannt ihn.', 'Jede Seite hat 5 Schiffe (5, 4, 3, 3 und 2 Felder) auf einem 10×10-Feld. Schiffe berühren sich nicht.', 'Abwechselnd wird auf ein Feld beim Gegner geschossen. Bei einem Treffer darfst du nochmal.', 'Wer zuerst alle gegnerischen Schiffe versenkt, gewinnt.', 'Beide Geräte brauchen dafür Internet.'],
+  },
 ];

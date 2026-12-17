@@ -1,6 +1,6 @@
 // Offline-Cache: alle App-Dateien werden beim ersten Besuch gespeichert.
-const CACHE = 'spielblock-v3';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'games.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'spielblock-v4';
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'games.js', 'online.js', 'vendor/peerjs.min.js', 'vendor/qrcode.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

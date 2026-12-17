@@ -13,6 +13,8 @@ Alle Spielstände, Spieler und eigenen Spiele bleiben nur auf dem Gerät (localS
 
 ## Enthalten
 - Spiele: Punkteblock, Zähler, Kniffel, Darts (301/501/701, Double Out), Tennis & Padel (Tiebreak, Golden Point, Match-Tiebreak), Phase 10, Wizard, Rommé, Uno, Skat, Doppelkopf, Canasta, Stadt Land Fluss, Wurfholz (Mölkky)
+- Mit mehreren Handys per QR-Code: Stadt Land Fluss online, Schiffe versenken (braucht Internet, Verbindung über PeerJS)
+- Fotos der Spielanleitung speichern (offline) und Regeln im Internet suchen
 - Eigene Spiele anlegen (Wertung, Ziel, Timer, Regeln)
 - Spieler mit Bild und Farbe, Rangliste und Statistiken
 - Timer/Stoppuhr, Revanche, Ergebnis teilen, Regeln nachschlagen
@@ -20,3 +22,7 @@ Alle Spielstände, Spieler und eigenen Spiele bleiben nur auf dem Gerät (localS
 
 ## Technik
 Reines HTML/CSS/JavaScript ohne Build-Schritt. `sw.js` cached alle Dateien für den Offline-Betrieb. Bei Änderungen die Cache-Version in `sw.js` erhöhen.
+
+## Fremdbibliotheken (MIT-Lizenz)
+- `vendor/peerjs.min.js` – PeerJS 1.5.5 (github.com/peers/peerjs)
+- `vendor/qrcode.js` – qrcode-generator 2.0.4 von Kazuhiko Arase (github.com/kazuhikoarase/qrcode-generator)

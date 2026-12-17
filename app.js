@@ -272,7 +272,8 @@ let tab = 'spiele';
 let gameFilter = '';
 function route() {
   const h = location.hash.replace(/^#\/?/, '').split('/');
-  closeSheet();
+  closeSheet(); closeViewer();
+  if (typeof onlineRoute === 'function' && onlineRoute(h)) return;
   if (h[0] === 'neu') {
     if (!draft || draft.tpl !== h[1]) startDraft(h[1] || 'punkte');
     setWake(false); return renderNew();
@@ -311,6 +312,7 @@ function homeGames() {
   const cats = [...new Set(tpls.map(catOf))];
   return `
     ${running.length && !q ? `<h2>Weiterspielen</h2><div class="list">${running.map(gameCard).join('')}</div>` : ''}
+    <button class="row-card join-card" data-act="join"><span class="tile-emoji">📲</span><span class="grow"><div class="title">Einem Spiel beitreten</div><div class="sub">Code vom Host-Handy eingeben</div></span><span>›</span></button>
     <div class="search-wrap"><input class="text-in" id="search" type="search" placeholder="Spiel suchen…" value="${esc(gameFilter)}"></div>
     ${cats.map(c => `<h2>${esc(c)}</h2><div class="grid">${tpls.filter(t => catOf(t) === c).map(t => `
       <button class="tile" data-act="tpl" data-tpl="${esc(t.id)}">
@@ -419,14 +421,21 @@ function playerSheet(id, onDone) {
     }
   };
 }
-function shrinkImage(file, size) {
+function shrinkImage(file, size, keepRatio) {
   return new Promise(res => {
     const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => {
-      const c = document.createElement('canvas'); c.width = c.height = size;
-      const s = Math.min(img.width, img.height);
-      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
-      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .82));
+      const c = document.createElement('canvas');
+      if (keepRatio) {
+        const k = Math.min(1, size / Math.max(img.width, img.height));
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      } else {
+        c.width = c.height = size;
+        const s = Math.min(img.width, img.height);
+        c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      }
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', keepRatio ? .78 : .82));
     };
     img.onerror = () => res(null);
     img.src = url;
@@ -443,16 +452,63 @@ function tplSheet(id, withStart = true) {
     <h3>${esc(t.emoji)} ${esc(t.name)}</h3>
     <p class="hint">${esc(t.desc || KINDS[t.kind] || '')}</p>
     ${rulesHtml(t)}
+    <h4>Spielanleitung</h4>
+    <div class="photo-row" id="rule-photos"><span class="sub">Lade Fotos…</span></div>
+    <div class="rule-tools">
+      <label class="btn small">📷 Foto der Anleitung<input type="file" accept="image/*" id="rule-photo-in" multiple hidden></label>
+      <a class="btn small" href="https://www.google.com/search?q=${encodeURIComponent('Spielregeln ' + t.name.replace(/\(.*\)/, '').trim())}" target="_blank" rel="noopener">🔎 Regeln im Internet</a>
+    </div>
     ${withStart ? `<div class="sheet-actions">
       ${t.custom ? '<button class="btn" data-x="edit">Bearbeiten</button>' : ''}
-      <button class="btn primary" data-x="start">Neues Spiel</button>
+      <button class="btn primary" data-x="start">${t.online ? 'Spiel hosten' : 'Neues Spiel'}</button>
     </div>` : ''}`);
-  $sheet.onclick = e => {
-    const a = e.target.closest('[data-x]')?.dataset.x;
-    if (a === 'start') { startDraft(id); go('neu/' + id); }
+  const drawPhotos = async () => {
+    const list = await photosGet(id);
+    const box = document.getElementById('rule-photos'); if (!box) return;
+    box.innerHTML = list.length ? list.map((src, i) => `<span class="ph"><img src="${src}" data-x="view" data-i="${i}" alt="Anleitung Seite ${i + 1}"><button data-x="phdel" data-i="${i}" aria-label="Foto löschen">✕</button></span>`).join('')
+      : '<span class="sub">Noch keine Fotos. Fotografiere die Anleitung, dann hast du sie immer offline dabei.</span>';
+  };
+  drawPhotos();
+  document.getElementById('rule-photo-in').addEventListener('change', async e => {
+    const list = await photosGet(id);
+    for (const f of e.target.files) { const src = await shrinkImage(f, 1600, true); if (src) list.push(src); }
+    await photosSet(id, list); drawPhotos(); toast('Foto gespeichert');
+  });
+  $sheet.onclick = async e => {
+    const el = e.target.closest('[data-x]'); if (!el) return;
+    const a = el.dataset.x;
+    if (a === 'start') { if (t.online) return go('online/' + id); startDraft(id); go('neu/' + id); }
     if (a === 'edit') { cdraft = null; go('eigenes/' + id); }
+    if (a === 'view') openViewer(el.src);
+    if (a === 'phdel') { const list = await photosGet(id); list.splice(+el.dataset.i, 1); await photosSet(id, list); drawPhotos(); }
   };
 }
+/* Fotos der Anleitungen liegen in IndexedDB (mehr Platz als localStorage) */
+let idbP = null;
+function idb() {
+  idbP = idbP || new Promise((res, rej) => {
+    const r = indexedDB.open('spielblock', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('photos');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  return idbP;
+}
+async function photosGet(id) {
+  try { const d = await idb(); return await new Promise(res => { const q = d.transaction('photos').objectStore('photos').get(id); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); }); }
+  catch (e) { return []; }
+}
+async function photosSet(id, list) {
+  try { const d = await idb(); await new Promise((res, rej) => { const tx = d.transaction('photos', 'readwrite'); tx.objectStore('photos').put(list, id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+  catch (e) { toast('Foto konnte nicht gespeichert werden'); }
+}
+function openViewer(src) {
+  closeViewer();
+  const v = document.createElement('div'); v.id = 'viewer';
+  v.innerHTML = `<button class="icon-btn" aria-label="Schließen">✕</button><img src="${src}" alt="Spielanleitung">`;
+  v.querySelector('button').onclick = closeViewer;
+  document.body.appendChild(v);
+}
+function closeViewer() { document.getElementById('viewer')?.remove(); }
 
 /* ---------- Eigenes Spiel ---------- */
 let cdraft = null;
@@ -602,6 +658,7 @@ function startGame() {
   history.replaceState(null, '', '#/spiel/' + g.id); route();
 }
 function rematch(g) {
+  if (getTpl(g.tpl).online) return go('online/' + g.tpl);
   const ng = createGame(g.tpl, g.name, g.opts, g.players.map(p => p.pid).filter(getPlayer));
   // Startreihenfolge um eins weiterdrehen
   if (ng.players.length > 1) { ng.players.push(ng.players.shift()); ng.counts = ng.players.map(() => ng.opts.start); save(); }
@@ -979,6 +1036,7 @@ $app.addEventListener('click', e => {
     case 'back-home': go('spiele'); break;
     case 'back-games': cdraft = null; draft = null; go('spiele'); break;
     case 'tpl': tplSheet(d.tpl); break;
+    case 'join': joinSheet(); break;
     case 'open': go('spiel/' + d.id); break;
     case 'rules': tplSheet(draft.tpl, false); break;
     case 'player-new': playerSheet(null); break;
