@@ -39,12 +39,12 @@ h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .tile {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 14px; text-align: left; display: flex; flex-direction: column; gap: 6px; min-height: 96px;
+  padding: 14px; text-align: left; display: flex; flex-direction: column; gap: 4px; min-height: 0;
 }
 .tile:active { transform: scale(.98); }
 .tile .emoji { font-size: 1.6rem; }
 .tile b { font-size: 1rem; }
-.tile small { color: var(--muted); font-size: .78rem; line-height: 1.3; }
+.tile small { color: var(--muted); font-size: .78rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 .list { display: flex; flex-direction: column; gap: 8px; }
 .row-card {
