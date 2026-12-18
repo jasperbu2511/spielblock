@@ -294,9 +294,10 @@ function renderHome() {
       `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}"><span>${i}</span>${l}</button>`).join('')}
   </nav>`;
   const body = tab === 'verlauf' ? homeHistory() : tab === 'spieler' ? homePlayers() : homeGames();
-  $app.innerHTML = `<header class="topbar"><h1>🃏 Spielblock</h1>
-    ${tab === 'spiele' ? '<button class="icon-btn" data-act="custom-new" aria-label="Eigenes Spiel">＋</button>' : ''}
-    ${tab === 'spieler' ? '<button class="icon-btn" data-act="player-new" aria-label="Spieler anlegen">＋</button>' : ''}
+  $app.innerHTML = `<header class="topbar home-bar"><span class="icon-btn" aria-hidden="true"></span><h1>🃏 Spielblock</h1>
+    ${tab === 'spiele' ? '<button class="icon-btn" data-act="custom-new" aria-label="Eigenes Spiel">＋</button>'
+      : tab === 'spieler' ? '<button class="icon-btn" data-act="player-new" aria-label="Spieler anlegen">＋</button>'
+      : '<span class="icon-btn" aria-hidden="true"></span>'}
   </header><main class="with-tabs">${body}</main>${nav}`;
   const s = document.getElementById('search');
   if (s) s.addEventListener('input', () => {
