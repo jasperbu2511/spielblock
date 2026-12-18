@@ -18,16 +18,16 @@ const KINDS = {
 
 const BUILTIN_GAMES = [
   {
-    id: 'punkte', emoji: '📝', name: 'Punkteblock', kind: 'rounds', cat: 'Allgemein',
-    desc: 'Runden und Punkte für jedes Spiel, höchste Summe gewinnt.',
-    opts: { lowWins: false },
-    rules: ['Universeller Block: pro Runde bekommt jede Person Punkte (auch negative).', 'Optional eine Zielpunktzahl festlegen, dann endet das Spiel automatisch.', 'Unter „Wer gewinnt?“ lässt sich auf „niedrigste Summe“ umstellen.'],
-  },
-  {
     id: 'zaehler', emoji: '🔢', name: 'Zähler', kind: 'counter', cat: 'Allgemein',
     desc: 'Großer Zähler pro Person mit Plus und Minus, z. B. für Lebenspunkte.',
     opts: { start: 0, lowWins: false },
     rules: ['Jede Person hat einen großen Zähler.', 'Mit − und + zählen, die Schrittweite (1, 5, 10) ist umschaltbar.', 'Zahl antippen, um einen Wert direkt einzugeben.', 'Startwert z. B. 20 für Lebenspunkte bei Sammelkartenspielen.'],
+  },
+  {
+    id: 'punkte', emoji: '📝', name: 'Punkteblock', kind: 'rounds', cat: 'Allgemein',
+    desc: 'Runden und Punkte für jedes Spiel, höchste Summe gewinnt.',
+    opts: { lowWins: false },
+    rules: ['Universeller Block: pro Runde bekommt jede Person Punkte (auch negative).', 'Optional eine Zielpunktzahl festlegen, dann endet das Spiel automatisch.', 'Unter „Wer gewinnt?“ lässt sich auf „niedrigste Summe“ umstellen.'],
   },
   {
     id: 'kniffel', emoji: '🎲', name: 'Kniffel', kind: 'dice', cat: 'Würfelspiele',
