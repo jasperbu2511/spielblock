@@ -479,6 +479,7 @@ function tplSheet(id, withStart = true) {
       <label class="btn small">📷 Foto der Anleitung<input type="file" accept="image/*" id="rule-photo-in" multiple hidden></label>
       <a class="btn small" href="https://www.google.com/search?q=${encodeURIComponent('Spielregeln ' + t.name.replace(/\(.*\)/, '').trim())}" target="_blank" rel="noopener">🔎 Regeln im Internet</a>
     </div>
+    ${!withStart && t.custom ? '<div class="sheet-actions"><button class="btn" data-x="edit">Spiel bearbeiten</button></div>' : ''}
     ${withStart ? `<div class="sheet-actions">
       ${t.custom ? '<button class="btn" data-x="edit">Bearbeiten</button>' : ''}
       <button class="btn primary" data-x="start">${t.online ? 'Spiel hosten' : 'Neues Spiel'}</button>
@@ -598,7 +599,7 @@ function renderNew() {
   const o = draft.opts;
   $app.innerHTML = `
   <header class="topbar"><button class="icon-btn" data-act="back-games" aria-label="Zurück">←</button>
-    <h1>${esc(t.emoji)} ${esc(t.name)}</h1><button class="icon-btn" data-act="rules" aria-label="Regeln">ⓘ</button></header>
+    <h1>${esc(t.emoji)} ${esc(t.name)}</h1><button class="icon-btn" data-act="rules" aria-label="Spielinfo">ⓘ</button></header>
   <main>
     <div class="field"><label>Name des Spiels</label><input class="text-in" id="g-name" value="${esc(draft.name)}" maxlength="40"></div>
     ${t.noPlayers ? '' : `
@@ -696,6 +697,7 @@ function renderGame(g) {
       <button class="icon-btn" data-act="back-home" aria-label="Zurück">←</button>
       <h1>${esc(g.name)}</h1>
       ${showTimer ? `<button class="icon-btn ${timer.running ? 'running' : ''}" data-act="timer" aria-label="Timer">${timer.running ? `<small>${timerText()}</small>` : '⏱'}</button>` : ''}
+      <button class="icon-btn" data-act="info" aria-label="Spielinfo">ⓘ</button>
       <button class="icon-btn" data-act="undo" aria-label="Rückgängig">↶</button>
       <button class="icon-btn" data-act="menu" aria-label="Menü">⋯</button>
     </header>`;
@@ -1129,7 +1131,8 @@ $app.addEventListener('click', e => {
     case 'tab': go(d.tab); break;
     case 'back-home': go('spiele'); break;
     case 'back-games': cdraft = null; draft = null; go('spiele'); break;
-    case 'tpl': tplSheet(d.tpl); break;
+    case 'tpl': { const t = getTpl(d.tpl); if (t.online) go('online/' + t.id); else { startDraft(t.id); go('neu/' + t.id); } break; }
+    case 'info': tplSheet(d.tpl || (g && g.tpl), false); break;
     case 'fav': toggleFav(d.tpl); renderHomeIfVisible(); break;
     case 'join': joinSheet(); break;
     case 'open': go('spiel/' + d.id); break;

@@ -65,7 +65,8 @@ function qrSvg(text) {
   catch (e) { return ''; }
 }
 function onlineShell(title, body) {
-  $app.innerHTML = `<header class="topbar"><button class="icon-btn" data-act="online-leave" aria-label="Verlassen">←</button><h1>${esc(title)}</h1></header>
+  const tpl = { 'Stadt Land Fluss': 'slf-online', 'Schiffe versenken': 'schiffe' }[title];
+  $app.innerHTML = `<header class="topbar"><button class="icon-btn" data-act="online-leave" aria-label="Verlassen">←</button><h1>${esc(title)}</h1>${tpl ? `<button class="icon-btn" data-act="info" data-tpl="${tpl}" aria-label="Spielinfo">ⓘ</button>` : ''}</header>
     <main class="online">${body}</main><div id="online-fab"></div>`;
 }
 function onlineMessage(msg) {
