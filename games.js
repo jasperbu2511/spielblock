@@ -66,6 +66,12 @@ const BUILTIN_GAMES = [
     rules: ['In Runde 1 bekommt jede Person 1 Karte, in Runde 2 zwei usw. Anzahl Runden = 60 ÷ Personen.', 'Vor jeder Runde sagt jede Person an, wie viele Stiche sie machen wird.', 'Richtig angesagt: 20 Punkte + 10 pro Stich.', 'Falsch angesagt: −10 Punkte pro Stich Abweichung.', 'Nach der letzten Runde gewinnt die höchste Summe.'],
   },
   {
+    id: 'scopa', emoji: '🇮🇹', name: 'Scopa', kind: 'scopa', cat: 'Kartenspiele', minPlayers: 2, maxPlayers: 4,
+    desc: 'Italienisches Kartenspiel: Karten, Denari, Settebello, Primiera und Scope zählen. Ziel 11.',
+    opts: { lowWins: false, target: 11 },
+    rules: ['Gespielt wird mit 40 italienischen Karten zu zweit oder in zwei Teams (dann pro Team einen Namen anlegen).', 'Wer am Zug ist, spielt eine Karte aus und nimmt damit eine gleichwertige Karte oder eine Kombination mit derselben Summe vom Tisch.', 'Räumt man dabei den ganzen Tisch ab, ist das eine Scopa (1 Punkt).', 'Am Ende jeder Runde gibt es je 1 Punkt für: die meisten Karten, die meisten Denari (Münzen), den Settebello (Denari-7) und die beste Primiera. Bei Gleichstand bekommt niemand den Punkt.', 'Primiera: Jede Seite nimmt aus jeder Farbe ihre wertvollste Karte (7 = 21, 6 = 18, Ass = 16, 5 = 15, 4 = 14, 3 = 13, 2 = 12, Bildkarten = 10). Die höhere Summe gewinnt.', 'Wer zuerst 11 Punkte hat, gewinnt (oft auch 21).'],
+  },
+  {
     id: 'romme', emoji: '🃏', name: 'Rommé', kind: 'rounds', cat: 'Kartenspiele',
     desc: 'Minuspunkte für Restkarten, wer am wenigsten hat, gewinnt.',
     opts: { lowWins: true, target: 500 },

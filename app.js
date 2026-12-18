@@ -590,7 +590,7 @@ function renderNew() {
         <input class="text-in" id="new-player" placeholder="Neuer Spieler…" maxlength="20" enterkeyhint="done">
         <button class="btn" data-act="add">＋</button></div>
     </div>`}
-    ${t.kind === 'rounds' || t.kind === 'counter' ? `
+    ${t.kind === 'rounds' || t.kind === 'counter' || t.kind === 'scopa' ? `
     <div class="field"><label>Wer gewinnt?</label><div class="seg">
       <button class="${!o.lowWins ? 'on' : ''}" data-act="low" data-v="0">Höchste Summe</button>
       <button class="${o.lowWins ? 'on' : ''}" data-act="low" data-v="1">Niedrigste Summe</button></div></div>
@@ -699,7 +699,7 @@ function renderGame(g) {
     }).join('')}</div>
     ${g.opts.target && !g.opts.molkky && g.kind !== 'darts' ? `<div class="goal">Ziel: ${g.opts.target} · ${g.opts.lowWins ? 'niedrigste' : 'höchste'} Summe gewinnt</div>` : ''}
     ${g.opts.molkky ? '<div class="goal">Genau 50 gewinnt · über 50 → zurück auf 25</div>' : ''}</div>`;
-    const views = { dice: diceView, counter: counterView, darts: dartsView, phase10: phase10View, wizard: wizardView };
+    const views = { scopa: scopaView, dice: diceView, counter: counterView, darts: dartsView, phase10: phase10View, wizard: wizardView };
     const v = (views[g.kind] || roundsView)(g, done);
     content = dock + banner + v.html; fab = done ? '' : (v.fab || '');
   }
@@ -725,6 +725,78 @@ function roundsView(g) {
   };
 }
 /* Phase 10 */
+/* Scopa */
+const SCOPA_CATS = [['carte', 'Meiste Karten', 'mehr als 20 Karten'], ['denari', 'Meiste Denari', 'mehr als 5 Münzen'], ['sette', 'Settebello', 'Denari-7'], ['prim', 'Primiera', 'beste Primiera-Summe']];
+const PRIMIERA = [['7', 21], ['6', 18], ['Ass (1)', 16], ['5', 15], ['4', 14], ['3', 13], ['2', 12], ['Fante, Cavallo, Re', 10]];
+function scopaRow(g, d) { return g.players.map((_, p) => SCOPA_CATS.filter(([k]) => d[k] === p).length + (d.scope[p] || 0)); }
+function scopaTable() {
+  return `<div class="scopa-help">
+    <h4>Punkte am Ende jeder Runde</h4>
+    <table class="mini"><tbody>
+      <tr><td>Meiste Karten (über 20)</td><td>1</td></tr>
+      <tr><td>Meiste Denari (über 5)</td><td>1</td></tr>
+      <tr><td>Settebello (7 Denari)</td><td>1</td></tr>
+      <tr><td>Primiera</td><td>1</td></tr>
+      <tr><td>Jede Scopa (Tisch abgeräumt)</td><td>je 1</td></tr>
+    </tbody></table>
+    <p class="hint">Gleichstand bei Karten, Denari oder Primiera: niemand bekommt den Punkt.</p>
+    <h4>Kartenwerte für die Primiera</h4>
+    <p class="hint">Pro Farbe zählt die wertvollste Karte, die vier Werte werden addiert.</p>
+    <table class="mini"><tbody>${PRIMIERA.map(([c, v]) => `<tr><td>${c}</td><td>${v}</td></tr>`).join('')}</tbody></table>
+    <p class="hint">Bestwert: vier Siebener = 84.</p></div>`;
+}
+function scopaHelp() { openSheet(`<h3>🇮🇹 Scopa: Punkteübersicht</h3>${scopaTable()}`); }
+function scopaView(g) {
+  g.scopa = g.scopa || [];
+  const rows = g.rounds.map((r, ri) => `<tr><td class="rlabel">R${ri + 1}</td>${g.players.map((_, p) =>
+    `<td class="cell"><button class="${cellCls(r[p])}" data-act="cell" data-r="${ri}" data-p="${p}">${r[p] ?? '·'}${g.scopa[ri] ? `<small class="wiz">${scopaIcons(g.scopa[ri], p)}</small>` : ''}</button></td>`).join('')}</tr>`).join('');
+  return {
+    html: `<button class="row-card help-card" data-act="scopa-help"><span class="tile-emoji">📋</span><span class="grow"><div class="title">Punkteübersicht</div><div class="sub">Was zählt am Ende? Kartenwerte für die Primiera</div></span><span>›</span></button>
+      ${g.rounds.length ? `<div class="board-wrap"><table class="board">${tableHead(g)}<tbody>${rows}</tbody></table></div><p class="footnote">K = Karten, D = Denari, 7 = Settebello, P = Primiera, S = Scopa</p>`
+      : '<div class="empty">Nach jeder Runde auf „Runde auswerten“ tippen und ankreuzen, wer welchen Punkt bekommt.</div>'}`,
+    fab: '<button class="btn primary" data-act="round">＋ Runde auswerten</button>',
+  };
+}
+function scopaIcons(d, p) {
+  const m = { carte: 'K', denari: 'D', sette: '7', prim: 'P' };
+  return SCOPA_CATS.filter(([k]) => d[k] === p).map(([k]) => m[k]).join(' ') + (d.scope[p] ? ` S${d.scope[p] > 1 ? '×' + d.scope[p] : ''}` : '');
+}
+function scopaEntry(g, ri) {
+  g.scopa = g.scopa || [];
+  const editing = ri != null;
+  const d = editing && g.scopa[ri] ? JSON.parse(JSON.stringify(g.scopa[ri])) : { carte: null, denari: null, sette: null, prim: null, scope: g.players.map(() => 0) };
+  const draw = () => {
+    const pts = scopaRow(g, d);
+    openSheet(`<h3>${editing ? `Runde ${ri + 1} bearbeiten` : `Runde ${g.rounds.length + 1} auswerten`}</h3>
+      <p class="hint">Antippen, wer den Punkt bekommt. Bei Gleichstand „keiner“.</p>
+      ${SCOPA_CATS.map(([k, l, h]) => `<div class="field"><label>${l} <span class="muted">${h}</span></label><div class="seg wrap">
+        ${g.players.map((_, p) => `<button class="${d[k] === p ? 'on' : ''}" data-s="pick" data-k="${k}" data-p="${p}">${esc(pl(g, p).name)}</button>`).join('')}
+        <button class="${d[k] == null ? 'on' : ''}" data-s="pick" data-k="${k}" data-p="">keiner</button></div></div>`).join('')}
+      <div class="field"><label>Scope (Tisch abgeräumt)</label>
+      ${g.players.map((_, p) => `<div class="entry-row"><div class="who">${avatar(pl(g, p), 'xs')}<span>${esc(pl(g, p).name)}</span></div>
+        <div class="stepper"><button data-s="dec" data-p="${p}" aria-label="weniger">−</button><b>${d.scope[p] || 0}</b><button data-s="inc" data-p="${p}" aria-label="mehr">＋</button></div></div>`).join('')}</div>
+      <div class="scopa-sum">${g.players.map((_, p) => `<span>${esc(pl(g, p).name)}: <b>${pts[p]}</b></span>`).join('')}</div>
+      <div class="sheet-actions">${editing ? '<button class="btn danger" data-s="del">Runde löschen</button>' : ''}<button class="btn" data-s="help">Übersicht</button><button class="btn primary" data-s="ok">Speichern</button></div>`);
+  };
+  draw();
+  $sheet.onclick = e => {
+    const b = e.target.closest('[data-s]'); if (!b) return;
+    const a = b.dataset.s, p = b.dataset.p === '' ? null : +b.dataset.p;
+    if (a === 'pick') { d[b.dataset.k] = p; draw(); }
+    else if (a === 'inc') { d.scope[p] = (d.scope[p] || 0) + 1; draw(); }
+    else if (a === 'dec') { d.scope[p] = Math.max(0, (d.scope[p] || 0) - 1); draw(); }
+    else if (a === 'help') { scopaHelp(); }
+    else if (a === 'del') { snapshot(); g.rounds.splice(ri, 1); g.scopa.splice(ri, 1); touch(g); closeSheet(); renderGame(g); }
+    else if (a === 'ok') {
+      snapshot();
+      const row = scopaRow(g, d);
+      if (editing) { g.rounds[ri] = row; g.scopa[ri] = d; } else { g.rounds.push(row); g.scopa.push(d); }
+      touch(g); closeSheet(); vibrate(); renderGame(g);
+      if (isComplete(g)) toast('🏆 Spiel beendet!');
+    }
+  };
+}
+
 function phase10View(g) {
   const rows = g.rounds.map((r, ri) => `<tr><td class="rlabel">R${ri + 1}</td>${g.players.map((_, p) =>
     `<td class="cell"><button class="${cellCls(r[p])}" data-act="cell" data-r="${ri}" data-p="${p}">${r[p] ?? '·'}${g.phases[ri]?.[p] ? '<i class="ok">✓</i>' : ''}</button></td>`).join('')}</tr>`).join('');
@@ -1060,8 +1132,9 @@ $app.addEventListener('click', e => {
     case 'c-save': saveCustom(); break;
     case 'c-del': db.custom = db.custom.filter(c => c.id !== cdraft.id); save(); cdraft = null; go('spiele'); toast('Spiel entfernt'); break;
     // Im Spiel
-    case 'round': numberEntry(g); break;
-    case 'cell': numberEntry(g, +d.r, +d.p); break;
+    case 'round': g.kind === 'scopa' ? scopaEntry(g) : numberEntry(g); break;
+    case 'cell': g.kind === 'scopa' ? scopaEntry(g, +d.r) : numberEntry(g, +d.r, +d.p); break;
+    case 'scopa-help': scopaHelp(); break;
     case 'dice': dicePicker(g, d.c, +d.p); break;
     case 'step': g.step = +d.v; touch(g); renderGame(g); break;
     case 'cinc': snapshot(); g.counts[+d.p] += (+d.d) * (g.step || 1); touch(g); vibrate(8); renderGame(g); break;

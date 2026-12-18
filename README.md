@@ -12,7 +12,7 @@ Offline-Punkteblock für Brett-, Karten- und Würfelspiele als installierbare We
 Alle Spielstände, Spieler und eigenen Spiele bleiben nur auf dem Gerät (localStorage).
 
 ## Enthalten
-- Spiele: Punkteblock, Zähler, Kniffel, Darts (301/501/701, Double Out), Tennis & Padel (Tiebreak, Golden Point, Match-Tiebreak), Phase 10, Wizard, Rommé, Uno, Skat, Doppelkopf, Canasta, Stadt Land Fluss, Wurfholz (Mölkky)
+- Spiele: Punkteblock, Zähler, Kniffel, Darts (301/501/701, Double Out), Tennis & Padel (Tiebreak, Golden Point, Match-Tiebreak), Scopa (mit Punkteübersicht und Primiera-Werten), Phase 10, Wizard, Rommé, Uno, Skat, Doppelkopf, Canasta, Stadt Land Fluss, Wurfholz (Mölkky)
 - Mit mehreren Handys per QR-Code: Stadt Land Fluss online, Schiffe versenken (braucht Internet, Verbindung über PeerJS)
 - Fotos der Spielanleitung speichern (offline) und Regeln im Internet suchen
 - Eigene Spiele anlegen (Wertung, Ziel, Timer, Regeln)

@@ -347,3 +347,12 @@ textarea.text-in { resize: vertical; font-family: inherit; line-height: 1.4; }
 #viewer { position: fixed; inset: 0; z-index: 40; background: #000; overflow: auto; -webkit-overflow-scrolling: touch; }
 #viewer img { width: 100%; height: auto; display: block; }
 #viewer .icon-btn { position: fixed; top: calc(10px + var(--safe-t)); right: 10px; background: rgba(0,0,0,.6); color: #fff; z-index: 41; }
+
+/* ---------- Scopa ---------- */
+.help-card { margin-bottom: 12px; }
+.seg.wrap { flex-wrap: wrap; }
+.seg.wrap button { flex: 1 0 30%; }
+table.mini { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+table.mini td { padding: 8px 4px; border-bottom: 1px solid var(--line); }
+table.mini td:last-child { text-align: right; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; width: 60px; }
+.scopa-sum { display: flex; flex-wrap: wrap; gap: 8px 16px; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; }
