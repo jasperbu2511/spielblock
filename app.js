@@ -29,7 +29,7 @@ let db = load();
 function load() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { /* leer */ }
-  d = Object.assign({ games: [], players: [], custom: [], settings: { wake: true } }, d || {});
+  d = Object.assign({ games: [], players: [], custom: [], favs: [], settings: { wake: true } }, d || {});
   // Umstellung von Version 1: Spieler waren nur Namen
   d.players = d.players.map((p, i) => typeof p === 'string' ? { id: 'p' + i + Date.now().toString(36), name: p, color: COLORS[i % COLORS.length] } : p);
   for (const g of d.games) {
@@ -281,7 +281,7 @@ function route() {
   if (h[0] === 'eigenes') { setWake(false); return renderCustomEditor(h[1]); }
   if (h[0] === 'spiel' && getGame(h[1])) { if (db.settings.wake) setWake(true); return renderGame(getGame(h[1])); }
   setWake(false);
-  if (['spiele', 'verlauf', 'spieler'].includes(h[0])) tab = h[0];
+  if (['spiele', 'favoriten', 'verlauf', 'spieler'].includes(h[0])) tab = h[0];
   renderHome();
 }
 function go(path) { location.hash = '#/' + path; }
@@ -290,10 +290,10 @@ window.addEventListener('hashchange', route);
 /* ---------- Startseite mit Tabs ---------- */
 function renderHome() {
   const nav = `<nav class="tabbar">
-    ${[['spiele', '🎲', 'Spiele'], ['verlauf', '🕘', 'Verlauf'], ['spieler', '👥', 'Spieler']].map(([k, i, l]) =>
+    ${[['spiele', '🎲', 'Spiele'], ['favoriten', '⭐', 'Favoriten'], ['verlauf', '🕘', 'Verlauf'], ['spieler', '👥', 'Spieler']].map(([k, i, l]) =>
       `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}"><span>${i}</span>${l}</button>`).join('')}
   </nav>`;
-  const body = tab === 'verlauf' ? homeHistory() : tab === 'spieler' ? homePlayers() : homeGames();
+  const body = tab === 'favoriten' ? homeFavs() : tab === 'verlauf' ? homeHistory() : tab === 'spieler' ? homePlayers() : homeGames();
   $app.innerHTML = `<header class="topbar home-bar"><span class="icon-btn" aria-hidden="true"></span><h1>🃏 Spielblock</h1>
     ${tab === 'spiele' ? '<button class="icon-btn" data-act="custom-new" aria-label="Eigenes Spiel">＋</button>'
       : tab === 'spieler' ? '<button class="icon-btn" data-act="player-new" aria-label="Spieler anlegen">＋</button>'
@@ -315,12 +315,32 @@ function homeGames() {
     ${running.length && !q ? `<h2>Weiterspielen</h2><div class="list">${running.map(gameCard).join('')}</div>` : ''}
     <button class="row-card join-card" data-act="join"><span class="tile-emoji">📲</span><span class="grow"><div class="title">Einem Spiel beitreten</div><div class="sub">Code vom Host-Handy eingeben</div></span><span>›</span></button>
     <div class="search-wrap"><input class="text-in" id="search" type="search" placeholder="Spiel suchen…" value="${esc(gameFilter)}"></div>
-    ${cats.map(c => `<h2>${esc(c)}</h2><div class="grid">${tpls.filter(t => catOf(t) === c).map(t => `
-      <button class="tile" data-act="tpl" data-tpl="${esc(t.id)}">
-        <span class="emoji">${esc(t.emoji)}</span><b>${esc(t.name)}</b><small>${esc(t.desc || KINDS[t.kind] || '')}</small>
-      </button>`).join('')}</div>`).join('')}
+    ${cats.map(c => `<h2>${esc(c)}</h2><div class="grid">${tpls.filter(t => catOf(t) === c).map(tile).join('')}</div>`).join('')}
     ${!tpls.length ? '<div class="empty">Kein Spiel gefunden.</div>' : ''}
     <button class="btn block ghost" data-act="custom-new" style="margin-top:18px">＋ Eigenes Spiel anlegen</button>`;
+}
+const isFav = id => db.favs.includes(id);
+function toggleFav(id) {
+  if (isFav(id)) db.favs = db.favs.filter(x => x !== id); else db.favs.push(id);
+  save(); toast(isFav(id) ? 'Zu Favoriten hinzugefügt' : 'Aus Favoriten entfernt');
+}
+function tile(t) {
+  const f = isFav(t.id);
+  return `<button class="tile" data-act="tpl" data-tpl="${esc(t.id)}">
+    <span class="fav-star${f ? ' on' : ''}" data-act="fav" data-tpl="${esc(t.id)}" role="button" aria-label="${f ? 'Aus Favoriten entfernen' : 'Als Favorit markieren'}">${f ? '★' : '☆'}</span>
+    <span class="emoji">${esc(t.emoji)}</span><b>${esc(t.name)}</b><small>${esc(t.desc || KINDS[t.kind] || '')}</small>
+  </button>`;
+}
+function renderHomeIfVisible() {
+  const h = location.hash.replace(/^#\/?/, '').split('/')[0];
+  if (h && !['spiele', 'favoriten'].includes(h)) return;
+  const y = window.scrollY; renderHome(); window.scrollTo(0, y);
+}
+function homeFavs() {
+  const favs = db.favs.map(id => allTemplates().find(t => t.id === id)).filter(Boolean);
+  if (!favs.length) return `<div class="empty">Noch keine Favoriten.<br>Tippe bei einem Spiel auf den Stern ☆, dann erscheint es hier.</div>
+    <button class="btn block" data-act="tab" data-tab="spiele" style="margin-top:14px">Zu den Spielen</button>`;
+  return `<h2>Deine Favoriten</h2><div class="grid">${favs.map(tile).join('')}</div>`;
 }
 function gameCard(g) {
   const t = getTpl(g.tpl);
@@ -450,7 +470,7 @@ function rulesHtml(t) {
 function tplSheet(id, withStart = true) {
   const t = getTpl(id);
   openSheet(`
-    <h3>${esc(t.emoji)} ${esc(t.name)}</h3>
+    <div class="sheet-head"><h3>${esc(t.emoji)} ${esc(t.name)}</h3><button class="fav-btn" data-x="fav" aria-label="Favorit">${isFav(id) ? '★' : '☆'}</button></div>
     <p class="hint">${esc(t.desc || KINDS[t.kind] || '')}</p>
     ${rulesHtml(t)}
     <h4>Spielanleitung</h4>
@@ -480,6 +500,7 @@ function tplSheet(id, withStart = true) {
     const a = el.dataset.x;
     if (a === 'start') { if (t.online) return go('online/' + id); startDraft(id); go('neu/' + id); }
     if (a === 'edit') { cdraft = null; go('eigenes/' + id); }
+    if (a === 'fav') { toggleFav(id); el.textContent = isFav(id) ? '★' : '☆'; renderHomeIfVisible(); }
     if (a === 'view') openViewer(el.src);
     if (a === 'phdel') { const list = await photosGet(id); list.splice(+el.dataset.i, 1); await photosSet(id, list); drawPhotos(); }
   };
@@ -1109,6 +1130,7 @@ $app.addEventListener('click', e => {
     case 'back-home': go('spiele'); break;
     case 'back-games': cdraft = null; draft = null; go('spiele'); break;
     case 'tpl': tplSheet(d.tpl); break;
+    case 'fav': toggleFav(d.tpl); renderHomeIfVisible(); break;
     case 'join': joinSheet(); break;
     case 'open': go('spiel/' + d.id); break;
     case 'rules': tplSheet(draft.tpl, false); break;
