@@ -1,8 +1,9 @@
 'use strict';
 /* Einstellungen: Version, Neuigkeiten, Daten sichern und übertragen. */
 
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '0.1.1';
 const CHANGES = [
+  ['0.1.1', '21. Dezember 2026', ['Updates kommen sofort an, ohne Warten auf den Zwischenspeicher']],
   ['0.1.0', 'Dezember 2026', [
     'Turniermodus: mehrere Partien, Turnierpunkte pro Platzierung, Gesamtsieger',
     'Daten sichern und auf ein anderes Gerät oder eine neue Adresse übertragen',

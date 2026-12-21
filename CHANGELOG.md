@@ -10,6 +10,9 @@ Wartet auf die Einrichtung des Servers. Der Code ist schon in 0.1.0 enthalten, a
 - Server (`server/`): PocketBase 0.40.6 mit Schema-Migrationen und API-Routen, Docker Compose mit Tailscale Funnel, Anleitung `server/06-spielblock-server.md`.
 - Eigene Adresse spielblock.souzou.de (CNAME). Daten ziehen per Konto oder Sicherung mit um.
 
+## 0.1.1 – 21. Dezember 2026
+- Updates kommen sofort an: Der Offline-Speicher fragt eigene Dateien immer frisch beim Server nach, Skripte tragen die Version im Namen.
+
 ## 0.1.0 – 21. Dezember 2026
 Erste nummerierte Version. Enthält den bisherigen Stand (Git-Tag-Vorschlag `basis-2026-12-21` = Commit a3d6a38) plus:
 - Turniermodus: Teilnehmende wählen, Partien (auch mehrfach dasselbe Spiel) festlegen, Turnierpunkte pro Platzierung (Platzpunkte, 10·6·4·3·2·1, nur Siege oder eigene Tabelle), Gesamtwertung mit Siegen als Tiebreak.
