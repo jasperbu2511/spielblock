@@ -27,7 +27,7 @@ Alle Spielstände, Spieler und eigenen Spiele liegen auf dem Gerät (localStorag
 ## Versionen
 Aktuelle Version: siehe `APP_VERSION` in `settings.js` und `CHANGELOG.md`.
 Release-Ablauf:
-1. `APP_VERSION` und `CHANGES` in `settings.js` sowie `CHANGELOG.md` anpassen, Cache-Version in `sw.js` erhöhen.
+1. `APP_VERSION` und `CHANGES` in `settings.js`, `CHANGELOG.md` und `?v=` in `index.html` anpassen, Cache-Version in `sw.js` erhöhen.
 2. `sh tools/archive-version.sh` legt die Version unter `v/<Version>/` ab (alte Versionen werden nie überschrieben).
 3. Auf GitHub einen Tag `v<Version>` und ein Release mit dem Changelog-Eintrag anlegen.
 
