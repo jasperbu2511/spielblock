@@ -19,7 +19,7 @@ Alle Spielstände, Spieler und eigenen Spiele liegen auf dem Gerät (localStorag
 - Eigene Spiele anlegen (Wertung, Ziel, Timer, Regeln)
 - Spieler mit Bild und Farbe, Rangliste und Statistiken
 - Turniermodus mit mehreren Partien und Gesamtwertung
-- Konto mit Sync, Freunde per Code, gemeinsame Spiele im Verlauf aller Beteiligten
+- (ab 0.2) Konto mit Sync, Freunde per Code, gemeinsame Spiele im Verlauf aller Beteiligten
 - Sicherung erstellen und einspielen (⚙️), z. B. für Gerätewechsel
 - Timer/Stoppuhr, Revanche, Ergebnis teilen, Regeln nachschlagen
 - Bildschirm bleibt während des Spiels an (Wake Lock)

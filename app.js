@@ -395,7 +395,7 @@ function playerStats() {
 function homePlayers() {
   const st = playerStats();
   const ps = [...db.players].sort((a, b) => (st[b.id].wins - st[a.id].wins) || (st[b.id].games - st[a.id].games));
-  const fr = `<button class="row-card join-card" data-act="friends" style="margin-top:0"><span class="tile-emoji">👥</span><span class="grow"><div class="title">Freunde</div><div class="sub">${typeof loggedIn === 'function' && loggedIn() ? `${acc.friends.length} ${acc.friends.length === 1 ? 'Freund' : 'Freunde'} · Code ${esc(acc.user.code || '')}` : 'Konto anlegen und Statistiken teilen'}</div></span><span>›</span></button>`;
+  const fr = typeof serverUrl !== 'function' || !serverUrl() ? '' : `<button class="row-card join-card" data-act="friends" style="margin-top:0"><span class="tile-emoji">👥</span><span class="grow"><div class="title">Freunde</div><div class="sub">${typeof loggedIn === 'function' && loggedIn() ? `${acc.friends.length} ${acc.friends.length === 1 ? 'Freund' : 'Freunde'} · Code ${esc(acc.user.code || '')}` : 'Konto anlegen und Statistiken teilen'}</div></span><span>›</span></button>`;
   if (!ps.length) return fr + '<div class="empty">Noch keine Spieler. Tippe oben auf ＋.</div>';
   const maxW = Math.max(1, ...ps.map(p => st[p.id].wins));
   return `${fr}<h2>Rangliste · Siege in beendeten Spielen</h2>

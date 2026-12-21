@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spielblock">
+<title>Spielblock</title>
+<meta name="claude:search" content="Ein mobiler Punkteblock für Brett-, Karten- und Würfelspiele. Man legt Spieler an, trägt Runde für Runde Punkte ein oder füllt einen Würfelblock mit oberem Bonus aus und sieht Summen und Platzierungen. Dunkles Design mit orangem Akzent, ähnlich einer Score-Sheet- oder Kniffelblock-App.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=5">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet-backdrop" hidden></div>
+<div id="sheet" hidden></div>
+<div id="toast" hidden></div>
+<script src="games.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="app.js"></script>
+<script src="online.js"></script>
+<script src="tournament.js"></script>
+<script src="settings.js"></script>
+<script src="account.js"></script>
+</body>
+</html>

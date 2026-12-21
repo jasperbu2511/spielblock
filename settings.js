@@ -5,8 +5,6 @@ const APP_VERSION = '0.1.0';
 const CHANGES = [
   ['0.1.0', 'Dezember 2026', [
     'Turniermodus: mehrere Partien, Turnierpunkte pro Platzierung, Gesamtsieger',
-    'Konto mit Sync über den eigenen Server: Daten bleiben bei Updates und Gerätewechsel erhalten',
-    'Freunde per Code: Statistiken sehen, gemeinsame Spiele landen bei allen im Verlauf',
     'Daten sichern und auf ein anderes Gerät oder eine neue Adresse übertragen',
     'Versionsnummer und „Was ist neu“ in den Einstellungen',
   ]],

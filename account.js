@@ -7,6 +7,8 @@ const ACC_KEY = 'spielblock.account';
 let acc = Object.assign({ url: '', token: null, user: null, lastSync: 0, sharedSince: '', friends: [] },
   (() => { try { return JSON.parse(localStorage.getItem(ACC_KEY)); } catch (e) { return null; } })() || {});
 const accSave = () => localStorage.setItem(ACC_KEY, JSON.stringify(acc));
+// Zum Testen vor dem Release: App mit ?server=https://… öffnen
+(() => { const s = new URLSearchParams(location.search).get('server'); if (s) { acc.url = s; accSave(); } })();
 const serverUrl = () => (window.SPIELBLOCK_SERVER || acc.url || SYNC_DEFAULT_URL).trim().replace(/\/+$/, '');
 const loggedIn = () => !!(acc.token && acc.user);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -283,7 +285,7 @@ function loginSheet(mode = 'login') {
 }
 // Abschnitt für das Einstellungs-Blatt (settings.js)
 function accountSettingsHtml() {
-  if (!serverUrl()) return `<h4>Konto</h4><p class="hint">Konten sind noch nicht eingerichtet.</p><button class="menu-item" data-acc="server">🖥️ Server-Adresse eintragen</button>`;
+  if (!serverUrl()) return ''; // Konten erst sichtbar, wenn ein Server eingestellt ist (ab Version 0.2)
   if (!loggedIn()) return `<h4>Konto</h4><p class="hint">Mit einem Konto bleiben deine Daten bei Gerätewechsel und Updates erhalten, und du kannst Freunde hinzufügen.</p>
     <button class="menu-item" data-acc="login">👤 Anmelden oder Konto erstellen</button>`;
   return `<h4>Konto</h4>
