@@ -250,7 +250,7 @@ function tMenu(T) {
       $sheet.onclick = ev => {
         if (ev.target.closest('[data-no]')) closeSheet();
         if (ev.target.closest('[data-yes]')) {
-          db.tournaments = db.tournaments.filter(x => x.id !== T.id);
+          db.tournaments = db.tournaments.filter(x => x.id !== T.id); markDeleted(T.id);
           for (const g of db.games) if (g.tournament === T.id) delete g.tournament;
           save(); go('turnier'); toast('Turnier gelöscht');
         }

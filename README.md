@@ -9,7 +9,7 @@ Offline-Punkteblock für Brett-, Karten- und Würfelspiele als installierbare We
 2. Teilen-Symbol → **„Zum Home-Bildschirm“**.
 3. Einmal online öffnen, danach funktioniert die App komplett offline.
 
-Alle Spielstände, Spieler und eigenen Spiele bleiben nur auf dem Gerät (localStorage).
+Alle Spielstände, Spieler und eigenen Spiele liegen auf dem Gerät (localStorage). Mit einem Konto werden sie zusätzlich über den eigenen Spielblock-Server (PocketBase, siehe `server/`) gesichert und abgeglichen.
 
 ## Enthalten
 - Spiele: Punkteblock, Zähler, Kniffel, Darts (301/501/701, Double Out), Tennis & Padel (Tiebreak, Golden Point, Match-Tiebreak), Scopa (mit Punkteübersicht und Primiera-Werten), Phase 10, Wizard, Rommé, Uno, Skat, Doppelkopf, Canasta, Stadt Land Fluss, Wurfholz (Mölkky)
@@ -19,6 +19,7 @@ Alle Spielstände, Spieler und eigenen Spiele bleiben nur auf dem Gerät (localS
 - Eigene Spiele anlegen (Wertung, Ziel, Timer, Regeln)
 - Spieler mit Bild und Farbe, Rangliste und Statistiken
 - Turniermodus mit mehreren Partien und Gesamtwertung
+- Konto mit Sync, Freunde per Code, gemeinsame Spiele im Verlauf aller Beteiligten
 - Sicherung erstellen und einspielen (⚙️), z. B. für Gerätewechsel
 - Timer/Stoppuhr, Revanche, Ergebnis teilen, Regeln nachschlagen
 - Bildschirm bleibt während des Spiels an (Wake Lock)

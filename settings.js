@@ -5,6 +5,8 @@ const APP_VERSION = '0.1.0';
 const CHANGES = [
   ['0.1.0', 'Dezember 2026', [
     'Turniermodus: mehrere Partien, Turnierpunkte pro Platzierung, Gesamtsieger',
+    'Konto mit Sync über den eigenen Server: Daten bleiben bei Updates und Gerätewechsel erhalten',
+    'Freunde per Code: Statistiken sehen, gemeinsame Spiele landen bei allen im Verlauf',
     'Daten sichern und auf ein anderes Gerät oder eine neue Adresse übertragen',
     'Versionsnummer und „Was ist neu“ in den Einstellungen',
   ]],
@@ -39,10 +41,14 @@ function mergeDb(cur, inc) {
     for (const x of b || []) { const o = m.get(x.id); if (!o || (x.updated || 0) > (o.updated || 0)) m.set(x.id, x); }
     return [...m.values()];
   };
+  const deleted = { ...(inc.deleted || {}), ...(cur.deleted || {}) };
+  const cut = Date.now() - 180 * 864e5; // Löschvermerke nach 180 Tagen vergessen
+  for (const [k, t] of Object.entries(deleted)) if (t < cut) delete deleted[k];
+  const alive = list => list.filter(x => !deleted[x.id]);
   return {
-    ...cur,
-    games: byId(cur.games, inc.games), players: byId(cur.players, inc.players), custom: byId(cur.custom, inc.custom),
-    tournaments: byId(cur.tournaments || [], inc.tournaments), favs: [...new Set([...cur.favs, ...(inc.favs || [])])],
+    ...cur, deleted,
+    games: alive(byId(cur.games, inc.games)), players: alive(byId(cur.players, inc.players)), custom: alive(byId(cur.custom, inc.custom)),
+    tournaments: alive(byId(cur.tournaments || [], inc.tournaments)), favs: [...new Set([...cur.favs, ...(inc.favs || [])])],
   };
 }
 async function importData(file, mode) {
@@ -65,6 +71,7 @@ function settingsSheet() {
   openSheet(`<h3>⚙️ Einstellungen</h3>
     <div class="stat-row"><div><b>${APP_VERSION}</b><small>Version</small></div><div><b>${db.games.length}</b><small>Spiele</small></div><div><b>${db.players.length}</b><small>Spieler</small></div></div>
     <button class="menu-item" data-s="news">✨ Was ist neu</button>
+    ${typeof accountSettingsHtml === 'function' ? accountSettingsHtml() : ''}
     <h4>Daten sichern und übertragen</h4>
     <p class="hint">Deine Daten liegen nur auf diesem Gerät. Mit einer Sicherung kannst du sie auf ein anderes Handy oder eine neue App-Adresse mitnehmen.</p>
     <button class="menu-item" data-s="export">📦 Sicherung erstellen</button>

@@ -29,7 +29,7 @@ let db = load();
 function load() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { /* leer */ }
-  d = Object.assign({ games: [], players: [], custom: [], favs: [], tournaments: [], settings: { wake: true } }, d || {});
+  d = Object.assign({ games: [], players: [], custom: [], favs: [], tournaments: [], deleted: {}, settings: { wake: true } }, d || {});
   // Umstellung von Version 1: Spieler waren nur Namen
   d.players = d.players.map((p, i) => typeof p === 'string' ? { id: 'p' + i + Date.now().toString(36), name: p, color: COLORS[i % COLORS.length] } : p);
   for (const g of d.games) {
@@ -47,12 +47,19 @@ function load() {
   }
   return d;
 }
-function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) { toast('Speichern nicht möglich'); } }
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) { toast('Speichern nicht möglich'); }
+  if (typeof onDataSaved === 'function') onDataSaved();
+}
+// Gelöschte Einträge merken, damit der Sync sie nicht von anderen Geräten zurückholt
+function markDeleted(id) { db.deleted[id] = Date.now(); }
 const undoStack = [];
 function snapshot() { undoStack.push(JSON.stringify(db.games)); if (undoStack.length > 60) undoStack.shift(); }
 function undo() {
   if (!undoStack.length) return toast('Nichts zum Rückgängigmachen');
-  db.games = JSON.parse(undoStack.pop()); save(); route(); toast('Rückgängig gemacht');
+  db.games = JSON.parse(undoStack.pop());
+  for (const g of db.games) delete db.deleted[g.id];
+  save(); route(); toast('Rückgängig gemacht');
 }
 
 /* ---------- Hilfen ---------- */
@@ -275,6 +282,7 @@ function route() {
   closeSheet(); closeViewer();
   if (typeof onlineRoute === 'function' && onlineRoute(h)) return;
   if (typeof tournamentRoute === 'function' && tournamentRoute(h)) return;
+  if (typeof accountRoute === 'function' && accountRoute(h)) return;
   if (h[0] === 'neu') {
     if (!draft || draft.tpl !== h[1]) startDraft(h[1] || 'punkte');
     setWake(false); return renderNew();
@@ -387,14 +395,15 @@ function playerStats() {
 function homePlayers() {
   const st = playerStats();
   const ps = [...db.players].sort((a, b) => (st[b.id].wins - st[a.id].wins) || (st[b.id].games - st[a.id].games));
-  if (!ps.length) return '<div class="empty">Noch keine Spieler. Tippe oben auf ＋.</div>';
+  const fr = `<button class="row-card join-card" data-act="friends" style="margin-top:0"><span class="tile-emoji">👥</span><span class="grow"><div class="title">Freunde</div><div class="sub">${typeof loggedIn === 'function' && loggedIn() ? `${acc.friends.length} ${acc.friends.length === 1 ? 'Freund' : 'Freunde'} · Code ${esc(acc.user.code || '')}` : 'Konto anlegen und Statistiken teilen'}</div></span><span>›</span></button>`;
+  if (!ps.length) return fr + '<div class="empty">Noch keine Spieler. Tippe oben auf ＋.</div>';
   const maxW = Math.max(1, ...ps.map(p => st[p.id].wins));
-  return `<h2>Rangliste · Siege in beendeten Spielen</h2>
+  return `${fr}<h2>Rangliste · Siege in beendeten Spielen</h2>
     <div class="list">${ps.map((p, k) => {
       const s = st[p.id], rate = s.games ? Math.round(100 * s.wins / s.games) : 0;
       return `<button class="row-card" data-act="player-edit" data-id="${p.id}">
         <span class="rank-no">${k + 1}</span>${avatar(p, 'lg')}
-        <span class="grow"><div class="title">${esc(p.name)}</div>
+        <span class="grow"><div class="title">${esc(p.name)}${p.id === db.settings.me ? ' <small class="muted">(du)</small>' : p.uid ? ' <small class="muted">🔗</small>' : ''}</div>
           <div class="bar-track"><span style="width:${100 * s.wins / maxW}%;background:${p.color}"></span></div>
           <div class="sub">${s.wins} Siege · ${s.games} Spiele · ${rate} %</div></span>
       </button>`;
@@ -440,12 +449,13 @@ function playerSheet(id, onDone) {
     if (a === 'nophoto') { tmp.photo = null; draw(); }
     if (a === 'save') {
       tmp.name = tmp.name.trim(); if (!tmp.name) return toast('Bitte einen Namen eingeben');
+      tmp.updated = Date.now();
       if (id) Object.assign(getPlayer(id), tmp);
       else { tmp.id = uid(); db.players.push(tmp); }
       save(); closeSheet(); onDone ? onDone(tmp) : route();
     }
     if (a === 'del') {
-      db.players = db.players.filter(x => x.id !== id); save(); closeSheet(); route(); toast('Spieler gelöscht (Spiele bleiben erhalten)');
+      db.players = db.players.filter(x => x.id !== id); markDeleted(id); save(); closeSheet(); route(); toast('Spieler gelöscht (Spiele bleiben erhalten)');
     }
   };
 }
@@ -583,7 +593,7 @@ function saveCustom() {
     id: c.id || 'c-' + uid(), custom: true, emoji: c.emoji, name: c.name.trim(), desc: c.desc.trim(), kind: c.kind,
     noPlayers: c.kind === 'list', timer: c.timer,
     opts: { lowWins: !!c.opts.lowWins, target: parseInt(c.opts.target, 10) || null, start: parseInt(c.opts.start, 10) || 0 },
-    rules: c.rulesText.split('\n').map(s => s.trim()).filter(Boolean),
+    rules: c.rulesText.split('\n').map(s => s.trim()).filter(Boolean), updated: Date.now(),
   };
   const i = db.custom.findIndex(x => x.id === tpl.id);
   i >= 0 ? (db.custom[i] = tpl) : db.custom.push(tpl);
@@ -656,7 +666,7 @@ function addNewPlayer(name) {
   let p = db.players.find(x => x.name.toLowerCase() === name.toLowerCase());
   if (!p) {
     const used = db.players.map(x => x.color);
-    p = { id: uid(), name, color: COLORS.find(c => !used.includes(c)) || COLORS[db.players.length % COLORS.length], photo: null };
+    p = { id: uid(), name, color: COLORS.find(c => !used.includes(c)) || COLORS[db.players.length % COLORS.length], photo: null, updated: Date.now() };
     db.players.push(p); save();
   }
   if (!draft.pids.includes(p.id)) draft.pids.push(p.id);
@@ -1129,7 +1139,7 @@ function gameMenu(g) {
         <div class="sheet-actions"><button class="btn" data-no>Abbrechen</button><button class="btn danger" data-yes>Löschen</button></div>`);
       $sheet.onclick = ev => {
         if (ev.target.closest('[data-no]')) closeSheet();
-        if (ev.target.closest('[data-yes]')) { snapshot(); db.games = db.games.filter(x => x.id !== g.id); save(); go('verlauf'); toast('Gelöscht (↶ im Spiel macht es rückgängig)'); }
+        if (ev.target.closest('[data-yes]')) { snapshot(); db.games = db.games.filter(x => x.id !== g.id); markDeleted(g.id); save(); go('verlauf'); toast('Gelöscht (↶ im Spiel macht es rückgängig)'); }
       };
     }
   };
@@ -1144,6 +1154,7 @@ $app.addEventListener('click', e => {
     case 'tab': go(d.tab); break;
     case 'back-home': go(g && g.tournament && getTournament(g.tournament) ? 'turnier/' + g.tournament : 'spiele'); break;
     case 'tournaments': go('turnier'); break;
+    case 'friends': go('freunde'); break;
     case 'back-games': cdraft = null; draft = null; go('spiele'); break;
     case 'tpl': { const t = getTpl(d.tpl); if (t.online) go('online/' + t.id); else { startDraft(t.id); go('neu/' + t.id); } break; }
     case 'info': tplSheet(d.tpl || (g && g.tpl), false); break;
@@ -1170,7 +1181,7 @@ $app.addEventListener('click', e => {
     case 'c-kind': syncCustom(); cdraft.kind = d.k; renderCustomEditor(cdraft.id); break;
     case 'c-low': syncCustom(); cdraft.opts.lowWins = d.v === '1'; renderCustomEditor(cdraft.id); break;
     case 'c-save': saveCustom(); break;
-    case 'c-del': db.custom = db.custom.filter(c => c.id !== cdraft.id); save(); cdraft = null; go('spiele'); toast('Spiel entfernt'); break;
+    case 'c-del': db.custom = db.custom.filter(c => c.id !== cdraft.id); markDeleted(cdraft.id); save(); cdraft = null; go('spiele'); toast('Spiel entfernt'); break;
     // Im Spiel
     case 'round': g.kind === 'scopa' ? scopaEntry(g) : numberEntry(g); break;
     case 'cell': g.kind === 'scopa' ? scopaEntry(g, +d.r) : numberEntry(g, +d.r, +d.p); break;
