@@ -1,0 +1,30 @@
+# Spielblock-Server: PocketBase + Tailscale Funnel (öffentliche HTTPS-Adresse ohne Portfreigabe)
+services:
+  pocketbase:
+    build: .
+    container_name: spielblock-pocketbase
+    restart: unless-stopped
+    volumes:
+      - ./pb_data:/pb/pb_data
+      - ./pb_hooks:/pb/pb_hooks:ro
+      - ./pb_migrations:/pb/pb_migrations:ro
+    ports:
+      - "8090:8090"   # nur fürs Heimnetz (Admin-Oberfläche http://192.168.5.11:8090/_/)
+    mem_limit: 256m
+
+  tailscale:
+    image: tailscale/tailscale:stable
+    container_name: spielblock-tailscale
+    hostname: spielblock
+    restart: unless-stopped
+    environment:
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_SERVE_CONFIG=/config/serve.json
+      - TS_USERSPACE=true
+      - TS_HOSTNAME=spielblock
+    volumes:
+      - ./tailscale/state:/var/lib/tailscale
+      - ./tailscale/serve.json:/config/serve.json:ro
+    depends_on:
+      - pocketbase
+    mem_limit: 128m

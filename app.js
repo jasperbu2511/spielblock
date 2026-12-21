@@ -29,7 +29,7 @@ let db = load();
 function load() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { /* leer */ }
-  d = Object.assign({ games: [], players: [], custom: [], favs: [], settings: { wake: true } }, d || {});
+  d = Object.assign({ games: [], players: [], custom: [], favs: [], tournaments: [], deleted: {}, settings: { wake: true } }, d || {});
   // Umstellung von Version 1: Spieler waren nur Namen
   d.players = d.players.map((p, i) => typeof p === 'string' ? { id: 'p' + i + Date.now().toString(36), name: p, color: COLORS[i % COLORS.length] } : p);
   for (const g of d.games) {
@@ -47,12 +47,19 @@ function load() {
   }
   return d;
 }
-function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) { toast('Speichern nicht möglich'); } }
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) { toast('Speichern nicht möglich'); }
+  if (typeof onDataSaved === 'function') onDataSaved();
+}
+// Gelöschte Einträge merken, damit der Sync sie nicht von anderen Geräten zurückholt
+function markDeleted(id) { db.deleted[id] = Date.now(); }
 const undoStack = [];
 function snapshot() { undoStack.push(JSON.stringify(db.games)); if (undoStack.length > 60) undoStack.shift(); }
 function undo() {
   if (!undoStack.length) return toast('Nichts zum Rückgängigmachen');
-  db.games = JSON.parse(undoStack.pop()); save(); route(); toast('Rückgängig gemacht');
+  db.games = JSON.parse(undoStack.pop());
+  for (const g of db.games) delete db.deleted[g.id];
+  save(); route(); toast('Rückgängig gemacht');
 }
 
 /* ---------- Hilfen ---------- */
@@ -274,6 +281,8 @@ function route() {
   const h = location.hash.replace(/^#\/?/, '').split('/');
   closeSheet(); closeViewer();
   if (typeof onlineRoute === 'function' && onlineRoute(h)) return;
+  if (typeof tournamentRoute === 'function' && tournamentRoute(h)) return;
+  if (typeof accountRoute === 'function' && accountRoute(h)) return;
   if (h[0] === 'neu') {
     if (!draft || draft.tpl !== h[1]) startDraft(h[1] || 'punkte');
     setWake(false); return renderNew();
@@ -294,7 +303,7 @@ function renderHome() {
       `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}"><span>${i}</span>${l}</button>`).join('')}
   </nav>`;
   const body = tab === 'favoriten' ? homeFavs() : tab === 'verlauf' ? homeHistory() : tab === 'spieler' ? homePlayers() : homeGames();
-  $app.innerHTML = `<header class="topbar home-bar"><span class="icon-btn" aria-hidden="true"></span><h1>🃏 Spielblock</h1>
+  $app.innerHTML = `<header class="topbar home-bar"><button class="icon-btn" data-act="settings" aria-label="Einstellungen">⚙️</button><h1>🃏 Spielblock</h1>
     ${tab === 'spiele' ? '<button class="icon-btn" data-act="custom-new" aria-label="Eigenes Spiel">＋</button>'
       : tab === 'spieler' ? '<button class="icon-btn" data-act="player-new" aria-label="Spieler anlegen">＋</button>'
       : '<span class="icon-btn" aria-hidden="true"></span>'}
@@ -313,11 +322,16 @@ function homeGames() {
   const cats = [...new Set(tpls.map(catOf))];
   return `
     ${running.length && !q ? `<h2>Weiterspielen</h2><div class="list">${running.map(gameCard).join('')}</div>` : ''}
+    <button class="row-card join-card" data-act="tournaments"><span class="tile-emoji">🏆</span><span class="grow"><div class="title">Turnier</div><div class="sub">${tourSub()}</div></span><span>›</span></button>
     <button class="row-card join-card" data-act="join"><span class="tile-emoji">📲</span><span class="grow"><div class="title">Einem Spiel beitreten</div><div class="sub">Code vom Host-Handy eingeben</div></span><span>›</span></button>
     <div class="search-wrap"><input class="text-in" id="search" type="search" placeholder="Spiel suchen…" value="${esc(gameFilter)}"></div>
     ${cats.map(c => `<h2>${esc(c)}</h2><div class="grid">${tpls.filter(t => catOf(t) === c).map(tile).join('')}</div>`).join('')}
     ${!tpls.length ? '<div class="empty">Kein Spiel gefunden.</div>' : ''}
     <button class="btn block ghost" data-act="custom-new" style="margin-top:18px">＋ Eigenes Spiel anlegen</button>`;
+}
+function tourSub() {
+  const run = db.tournaments.filter(T => typeof tIsDone === 'function' && !tIsDone(T)).length;
+  return run ? `${run} ${run === 1 ? 'Turnier läuft' : 'Turniere laufen'}` : 'Mehrere Spiele mit Gesamtwertung';
 }
 const isFav = id => db.favs.includes(id);
 function toggleFav(id) {
@@ -352,14 +366,15 @@ function gameCard(g) {
     <span class="grow">
       <div class="title">${esc(g.name)}</div>
       <div class="sub">${g.kind === 'list' ? `${g.items.filter(i => i.done).length}/${g.items.length} erledigt` : g.players.map((p, i) => `${esc(pl(g, i).name)} ${tot[i]}`).join(' · ')}</div>
-      <div class="sub">${fmtDate(g.updated)}${w ? ' · 🏆 ' + esc(w) : ''}</div>
+      <div class="sub">${g.tournament && getTournament(g.tournament) ? '🏆 Turnier · ' : ''}${fmtDate(g.updated)}${w ? ' · 🏆 ' + esc(w) : ''}</div>
     </span>
     <span class="badge ${done ? '' : 'live'}">${done ? 'fertig' : 'läuft'}</span>
   </button>`;
 }
 function homeHistory() {
   const games = [...db.games].sort((a, b) => b.updated - a.updated);
-  return `<h2>Alle Spiele</h2><div class="list">${games.length ? games.map(gameCard).join('') : '<div class="empty">Noch keine Spiele gespielt.</div>'}</div>`;
+  const ts = [...db.tournaments].sort((a, b) => b.updated - a.updated);
+  return `${ts.length && typeof tCard === 'function' ? `<h2>Turniere</h2><div class="list">${ts.map(tCard).join('')}</div>` : ''}<h2>Alle Spiele</h2><div class="list">${games.length ? games.map(gameCard).join('') : '<div class="empty">Noch keine Spiele gespielt.</div>'}</div>`;
 }
 function playerStats() {
   const st = {};
@@ -380,14 +395,15 @@ function playerStats() {
 function homePlayers() {
   const st = playerStats();
   const ps = [...db.players].sort((a, b) => (st[b.id].wins - st[a.id].wins) || (st[b.id].games - st[a.id].games));
-  if (!ps.length) return '<div class="empty">Noch keine Spieler. Tippe oben auf ＋.</div>';
+  const fr = typeof serverUrl !== 'function' || !serverUrl() ? '' : `<button class="row-card join-card" data-act="friends" style="margin-top:0"><span class="tile-emoji">👥</span><span class="grow"><div class="title">Freunde</div><div class="sub">${typeof loggedIn === 'function' && loggedIn() ? `${acc.friends.length} ${acc.friends.length === 1 ? 'Freund' : 'Freunde'} · Code ${esc(acc.user.code || '')}` : 'Konto anlegen und Statistiken teilen'}</div></span><span>›</span></button>`;
+  if (!ps.length) return fr + '<div class="empty">Noch keine Spieler. Tippe oben auf ＋.</div>';
   const maxW = Math.max(1, ...ps.map(p => st[p.id].wins));
-  return `<h2>Rangliste · Siege in beendeten Spielen</h2>
+  return `${fr}<h2>Rangliste · Siege in beendeten Spielen</h2>
     <div class="list">${ps.map((p, k) => {
       const s = st[p.id], rate = s.games ? Math.round(100 * s.wins / s.games) : 0;
       return `<button class="row-card" data-act="player-edit" data-id="${p.id}">
         <span class="rank-no">${k + 1}</span>${avatar(p, 'lg')}
-        <span class="grow"><div class="title">${esc(p.name)}</div>
+        <span class="grow"><div class="title">${esc(p.name)}${p.id === db.settings.me ? ' <small class="muted">(du)</small>' : p.uid ? ' <small class="muted">🔗</small>' : ''}</div>
           <div class="bar-track"><span style="width:${100 * s.wins / maxW}%;background:${p.color}"></span></div>
           <div class="sub">${s.wins} Siege · ${s.games} Spiele · ${rate} %</div></span>
       </button>`;
@@ -433,12 +449,13 @@ function playerSheet(id, onDone) {
     if (a === 'nophoto') { tmp.photo = null; draw(); }
     if (a === 'save') {
       tmp.name = tmp.name.trim(); if (!tmp.name) return toast('Bitte einen Namen eingeben');
+      tmp.updated = Date.now();
       if (id) Object.assign(getPlayer(id), tmp);
       else { tmp.id = uid(); db.players.push(tmp); }
       save(); closeSheet(); onDone ? onDone(tmp) : route();
     }
     if (a === 'del') {
-      db.players = db.players.filter(x => x.id !== id); save(); closeSheet(); route(); toast('Spieler gelöscht (Spiele bleiben erhalten)');
+      db.players = db.players.filter(x => x.id !== id); markDeleted(id); save(); closeSheet(); route(); toast('Spieler gelöscht (Spiele bleiben erhalten)');
     }
   };
 }
@@ -576,7 +593,7 @@ function saveCustom() {
     id: c.id || 'c-' + uid(), custom: true, emoji: c.emoji, name: c.name.trim(), desc: c.desc.trim(), kind: c.kind,
     noPlayers: c.kind === 'list', timer: c.timer,
     opts: { lowWins: !!c.opts.lowWins, target: parseInt(c.opts.target, 10) || null, start: parseInt(c.opts.start, 10) || 0 },
-    rules: c.rulesText.split('\n').map(s => s.trim()).filter(Boolean),
+    rules: c.rulesText.split('\n').map(s => s.trim()).filter(Boolean), updated: Date.now(),
   };
   const i = db.custom.findIndex(x => x.id === tpl.id);
   i >= 0 ? (db.custom[i] = tpl) : db.custom.push(tpl);
@@ -649,7 +666,7 @@ function addNewPlayer(name) {
   let p = db.players.find(x => x.name.toLowerCase() === name.toLowerCase());
   if (!p) {
     const used = db.players.map(x => x.color);
-    p = { id: uid(), name, color: COLORS.find(c => !used.includes(c)) || COLORS[db.players.length % COLORS.length], photo: null };
+    p = { id: uid(), name, color: COLORS.find(c => !used.includes(c)) || COLORS[db.players.length % COLORS.length], photo: null, updated: Date.now() };
     db.players.push(p); save();
   }
   if (!draft.pids.includes(p.id)) draft.pids.push(p.id);
@@ -668,14 +685,19 @@ function createGame(tplId, name, opts, pids) {
   db.games.push(g); save();
   return g;
 }
+// Leerer Text = Personenzahl passt zum Spiel
+function playerCheck(t, n) {
+  if (!t.noPlayers && !n) return 'Füge mindestens eine Person hinzu';
+  if (t.minPlayers && n < t.minPlayers) return `${t.name} braucht mindestens ${t.minPlayers} Personen`;
+  if (t.maxPlayers && n > t.maxPlayers) return `${t.name} geht mit höchstens ${t.maxPlayers} Personen`;
+  if (t.kind === 'tennis' && n !== 2 && n !== 4) return `${t.name}: bitte 2 (Einzel) oder 4 Personen (Doppel)`;
+  return '';
+}
 function startGame() {
   syncDraft();
   const t = getTpl(draft.tpl);
   const n = draft.pids.length;
-  if (!t.noPlayers && !n) return toast('Füge mindestens eine Person hinzu');
-  if (t.minPlayers && n < t.minPlayers) return toast(`${t.name} braucht mindestens ${t.minPlayers} Personen`);
-  if (t.maxPlayers && n > t.maxPlayers) return toast(`${t.name} geht mit höchstens ${t.maxPlayers} Personen`);
-  if (t.kind === 'tennis' && n !== 2 && n !== 4) return toast('Bitte 2 (Einzel) oder 4 Personen (Doppel) auswählen');
+  const err = playerCheck(t, n); if (err) return toast(err);
   const g = createGame(t.id, draft.name.trim(), draft.opts, t.noPlayers ? [] : draft.pids);
   draft = null;
   history.replaceState(null, '', '#/spiel/' + g.id); route();
@@ -693,6 +715,7 @@ function renderGame(g) {
   const t = getTpl(g.tpl);
   const done = isComplete(g);
   const showTimer = t.timer || g.timerOn;
+  const inTour = g.tournament && typeof getTournament === 'function' && getTournament(g.tournament);
   const head = `<header class="topbar">
       <button class="icon-btn" data-act="back-home" aria-label="Zurück">←</button>
       <h1>${esc(g.name)}</h1>
@@ -710,7 +733,7 @@ function renderGame(g) {
     const w = done ? winnerIdx(g) : [];
     const banner = done ? `<div class="winner-banner">
         <div>🏆 Gewonnen: <b>${esc(w.map(i => pl(g, i).name).join(' & '))}</b></div>
-        <div class="banner-actions"><button class="btn primary" data-act="rematch">🔁 Revanche</button><button class="btn" data-act="share">📤 Teilen</button></div>
+        <div class="banner-actions">${inTour ? '<button class="btn primary" data-act="back-home">🏆 Zur Turnierwertung</button>' : '<button class="btn primary" data-act="rematch">🔁 Revanche</button>'}<button class="btn" data-act="share">📤 Teilen</button></div>
       </div>` : '';
     const sub = i => g.kind === 'darts' ? `Ø ${dartsAvg(g, i)}` : g.kind === 'phase10' ? (phaseOf(g, i) > 10 ? 'Phase 10 ✓' : `Phase ${phaseOf(g, i)}`) : started ? `${rank[i]}. Platz` : '';
     const cur = g.kind === 'darts' && !done ? dartsCurrent(g) : -1;
@@ -954,7 +977,7 @@ function tennisView(g, done) {
     </div>`;
   const banner = w != null ? `<div class="winner-banner">
       <div>🏆 Match gewonnen: <b>${esc(names[w])}</b></div>
-      <div class="banner-actions"><button class="btn primary" data-act="rematch">🔁 Revanche</button><button class="btn" data-act="share">📤 Teilen</button></div></div>` : '';
+      <div class="banner-actions">${g.tournament && getTournament(g.tournament) ? '<button class="btn primary" data-act="back-home">🏆 Zur Turnierwertung</button>' : '<button class="btn primary" data-act="rematch">🔁 Revanche</button>'}<button class="btn" data-act="share">📤 Teilen</button></div></div>` : '';
   const label = w != null ? 'Match beendet' : st.tb ? (st.tbTarget === 10 ? 'Match-Tiebreak bis 10' : 'Tiebreak bis 7') : (st.pts[0] >= 3 && st.pts[1] >= 3 ? (st.pts[0] === st.pts[1] ? (g.opts.golden ? 'Golden Point!' : 'Einstand') : 'Vorteil') : `Satz ${st.sets.length + 1}`);
   return `${banner}<div class="tn-board">
       <div class="tn-head"><span>${esc(label)}</span><span class="tn-sets-h">${Array.from({ length: cols }, (_, k) => `<i>S${k + 1}</i>`).join('')}</span><span class="tn-pts-h">Punkte</span></div>
@@ -1116,7 +1139,7 @@ function gameMenu(g) {
         <div class="sheet-actions"><button class="btn" data-no>Abbrechen</button><button class="btn danger" data-yes>Löschen</button></div>`);
       $sheet.onclick = ev => {
         if (ev.target.closest('[data-no]')) closeSheet();
-        if (ev.target.closest('[data-yes]')) { snapshot(); db.games = db.games.filter(x => x.id !== g.id); save(); go('verlauf'); toast('Gelöscht (↶ im Spiel macht es rückgängig)'); }
+        if (ev.target.closest('[data-yes]')) { snapshot(); db.games = db.games.filter(x => x.id !== g.id); markDeleted(g.id); save(); go('verlauf'); toast('Gelöscht (↶ im Spiel macht es rückgängig)'); }
       };
     }
   };
@@ -1129,7 +1152,9 @@ $app.addEventListener('click', e => {
   const g = getGame(location.hash.split('/')[2]);
   switch (act) {
     case 'tab': go(d.tab); break;
-    case 'back-home': go('spiele'); break;
+    case 'back-home': go(g && g.tournament && getTournament(g.tournament) ? 'turnier/' + g.tournament : 'spiele'); break;
+    case 'tournaments': go('turnier'); break;
+    case 'friends': go('freunde'); break;
     case 'back-games': cdraft = null; draft = null; go('spiele'); break;
     case 'tpl': { const t = getTpl(d.tpl); if (t.online) go('online/' + t.id); else { startDraft(t.id); go('neu/' + t.id); } break; }
     case 'info': tplSheet(d.tpl || (g && g.tpl), false); break;
@@ -1156,7 +1181,7 @@ $app.addEventListener('click', e => {
     case 'c-kind': syncCustom(); cdraft.kind = d.k; renderCustomEditor(cdraft.id); break;
     case 'c-low': syncCustom(); cdraft.opts.lowWins = d.v === '1'; renderCustomEditor(cdraft.id); break;
     case 'c-save': saveCustom(); break;
-    case 'c-del': db.custom = db.custom.filter(c => c.id !== cdraft.id); save(); cdraft = null; go('spiele'); toast('Spiel entfernt'); break;
+    case 'c-del': db.custom = db.custom.filter(c => c.id !== cdraft.id); markDeleted(cdraft.id); save(); cdraft = null; go('spiele'); toast('Spiel entfernt'); break;
     // Im Spiel
     case 'round': g.kind === 'scopa' ? scopaEntry(g) : numberEntry(g); break;
     case 'cell': g.kind === 'scopa' ? scopaEntry(g, +d.r) : numberEntry(g, +d.r, +d.p); break;
@@ -1188,7 +1213,8 @@ document.addEventListener('keydown', e => {
 
 /* ---------- Start ---------- */
 save();
-route();
+// Erst starten, wenn alle Skripte (Turnier, Mehrspieler, Konto) geladen sind
+document.addEventListener('DOMContentLoaded', route);
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* z. B. in der Vorschau */ } });
 }

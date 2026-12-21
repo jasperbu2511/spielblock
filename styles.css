@@ -364,3 +364,14 @@ table.mini { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
 table.mini td { padding: 8px 4px; border-bottom: 1px solid var(--line); }
 table.mini td:last-child { text-align: right; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; width: 60px; }
 .scopa-sum { display: flex; flex-wrap: wrap; gap: 8px 16px; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; }
+
+/* Turnier */
+.t-pts { font-size: 1.5rem; font-weight: 700; color: var(--accent); text-align: right; line-height: 1; }
+.t-pts small { display: block; font-size: .65rem; color: var(--muted); font-weight: 500; }
+.row-card.t-next { border-color: var(--accent); }
+.sub.warn { color: var(--danger); white-space: normal; }
+
+/* Konto & Freunde */
+.code-card { text-align: center; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.code-big { font-size: 2.2rem; font-weight: 800; letter-spacing: .18em; color: var(--accent); margin: 6px 0 10px; font-family: ui-monospace, Menlo, monospace; }
+.menu-item small.muted { display: block; font-size: .72rem; }
