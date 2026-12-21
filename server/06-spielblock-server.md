@@ -14,7 +14,8 @@ Ressourcen: PocketBase ca. 30 MB RAM, Tailscale ca. 40 MB (Limits 256 MB / 128 M
    `qm snapshot 101 vor-spielblock --description "vor Spielblock-Server"`
 2. Code holen (auf `docker`, falls nötig vorher `sudo apt install -y git`):
    `sudo git clone https://github.com/jasperbu2511/spielblock.git /opt/spielblock && sudo chown -R jasper:jasper /opt/spielblock`
-   (Repo ist öffentlich, Updates später mit `git pull`.)
+   (Repo ist öffentlich, Updates später mit `git pull`.) Solange Version 0.1 noch nicht veröffentlicht ist, liegt `server/` nur im Entwicklungszweig:
+   `git -C /opt/spielblock checkout claude/project-thread-6vrtjj`, nach dem Release `git -C /opt/spielblock checkout main`.
 3. Starten:
    `cd /opt/spielblock/server && docker compose up -d --build`
 4. Prüfen im Heimnetz: `curl -s http://192.168.5.11:8090/api/health` → „API is healthy“.
