@@ -295,7 +295,7 @@ function renderHome() {
       `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}"><span>${i}</span>${l}</button>`).join('')}
   </nav>`;
   const body = tab === 'favoriten' ? homeFavs() : tab === 'verlauf' ? homeHistory() : tab === 'spieler' ? homePlayers() : homeGames();
-  $app.innerHTML = `<header class="topbar home-bar"><span class="icon-btn" aria-hidden="true"></span><h1>🃏 Spielblock</h1>
+  $app.innerHTML = `<header class="topbar home-bar"><button class="icon-btn" data-act="settings" aria-label="Einstellungen">⚙️</button><h1>🃏 Spielblock</h1>
     ${tab === 'spiele' ? '<button class="icon-btn" data-act="custom-new" aria-label="Eigenes Spiel">＋</button>'
       : tab === 'spieler' ? '<button class="icon-btn" data-act="player-new" aria-label="Spieler anlegen">＋</button>'
       : '<span class="icon-btn" aria-hidden="true"></span>'}

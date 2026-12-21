@@ -18,8 +18,17 @@ Alle Spielstände, Spieler und eigenen Spiele bleiben nur auf dem Gerät (localS
 - Fotos der Spielanleitung speichern (offline) und Regeln im Internet suchen
 - Eigene Spiele anlegen (Wertung, Ziel, Timer, Regeln)
 - Spieler mit Bild und Farbe, Rangliste und Statistiken
+- Turniermodus mit mehreren Partien und Gesamtwertung
+- Sicherung erstellen und einspielen (⚙️), z. B. für Gerätewechsel
 - Timer/Stoppuhr, Revanche, Ergebnis teilen, Regeln nachschlagen
 - Bildschirm bleibt während des Spiels an (Wake Lock)
+
+## Versionen
+Aktuelle Version: siehe `APP_VERSION` in `settings.js` und `CHANGELOG.md`.
+Release-Ablauf:
+1. `APP_VERSION` und `CHANGES` in `settings.js` sowie `CHANGELOG.md` anpassen, Cache-Version in `sw.js` erhöhen.
+2. `sh tools/archive-version.sh` legt die Version unter `v/<Version>/` ab (alte Versionen werden nie überschrieben).
+3. Auf GitHub einen Tag `v<Version>` und ein Release mit dem Changelog-Eintrag anlegen.
 
 ## Technik
 Reines HTML/CSS/JavaScript ohne Build-Schritt. `sw.js` cached alle Dateien für den Offline-Betrieb. Bei Änderungen die Cache-Version in `sw.js` erhöhen.
